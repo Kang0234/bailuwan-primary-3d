@@ -10,7 +10,7 @@
 - 本仓库：https://github.com/Kang0234/bailuwan-primary-3d
 - 仓库独立 Pages（在仓库 Settings → Pages 启用后即可用，Actions 已配置好）：https://kang0234.github.io/bailuwan-primary-3d/
 
-> 在线页面由个人 GitHub Pages 站点的 `/bailuwan-primary/` 入口加载本仓库的 `site.txt` 与 `vendor/`，所以无需额外服务器；本仓库每次推送后，Actions 会自动重新构建 `index.html` 并同步 `site.txt`。
+> 页面以同源静态文件方式托管在个人 GitHub Pages 的 `/bailuwan-primary/`（`index.html` + `vendor/`，不依赖第三方 CDN）；更新本仓库后，在 `Kang0234.github.io` 仓库手动运行一次 `Sync bailuwan-primary site` 工作流即可同步。
 
 ## 模型里有什么
 
@@ -65,16 +65,16 @@ python3 build.py
 ```
 .
 ├── index.html              # 构建产物（CSS/JS 已内联）
-├── site.txt                # index.html 的同内容副本，供在线入口页经 CDN 加载
+├── site.txt                # index.html 的同内容副本（兼容旧 CDN 入口，可不用）
 ├── .github/workflows/
-│   └── pages.yml           # 重新构建、同步 site.txt，并在 Pages 可用时自动部署
+│   └── pages.yml           # 重新构建 index.html、同步 site.txt，并在 Pages 可用时自动部署
 ├── src/
 │   ├── template.html       # 页面结构、SVG 测绘图
 │   ├── style.css           # 响应式样式
 │   └── app.js              # Three.js 场景、建模、交互、投影动画
 ├── vendor/
 │   ├── three.module.min.js # Three.js 0.160.1
-│   ├── OrbitControls.js
+│   └── OrbitControls.js
 ├── build.py                # 把 src/ 内联成 index.html
 └── README.md
 ```
