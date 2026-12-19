@@ -1,0 +1,46 @@
+name: Ingest local build
+
+on:
+  push:
+    paths:
+      - .github/workflows/ingest-local.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download local build files
+        run: |
+          set -euo pipefail
+          mkdir -p src
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/JypD3duw12" -o index.html
+          cp -f index.html site.txt
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/z0QiVVmPZE" -o README.md
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/E1sm2jFVwj" -o build.py
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/KXS5BFHyYv" -o src/app.js
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/Zp9J5hP94D" -o src/template.html
+          curl -fsSL --retry 3 -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/iLjrg9kv4y" -o src/style.css
+          ls -l index.html README.md build.py src
+      - name: Verify files
+        run: |
+          set -euo pipefail
+          test $(wc -c < index.html) -gt 1500000
+          grep -q 'view-middle' index.html
+          grep -q 'Yucai High School' index.html
+          grep -q '中学部建模材料' index.html
+          grep -q 'PODIUM_H' src/app.js
+          node --check src/app.js
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html site.txt README.md build.py src/app.js src/template.html src/style.css
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "feat: 小学部二层操场 + 中学部 3D 方案预览与建模材料 + 校徽字标"
+          git push
