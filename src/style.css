@@ -387,3 +387,109 @@ a{color:inherit}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms !important; animation-duration:.01ms !important}
 }
+/* ============ 校徽字标 / 中学部预览 / 建模材料弹窗 ============ */
+.mark-logo{padding:0; gap:0}
+.mark-logo img{display:block; height:42px; width:auto; filter:drop-shadow(0 2px 5px rgba(60,42,30,.10))}
+.view-btn small{
+  display:inline-block; margin-left:4px; padding:1px 5px; border-radius:999px;
+  font-size:9px; font-weight:700; letter-spacing:.02em; color:#8a4b31; background:rgba(201,104,69,.16);
+}
+.view-btn[aria-pressed="true"] small{color:#fff; background:rgba(255,255,255,.22)}
+.view-btn-middle[aria-pressed="true"]{background:#7c432b; box-shadow:0 4px 14px rgba(86,44,24,.25)}
+.hotspot.mid-label .txt{
+  color:#7f4028; background:rgba(255,246,236,.96); border-color:rgba(201,104,69,.38);
+  font-weight:700; box-shadow:0 6px 18px rgba(110,60,35,.18);
+}
+.hotspot.mid-label .pin{border-color:var(--clay); box-shadow:0 0 0 4px rgba(201,104,69,.2), 0 2px 7px rgba(20,25,20,.28)}
+.hotspot.mid-label:hover .txt{background:#7c432b; color:#fff; border-color:#7c432b}
+@media (min-width:961px){
+  /* 中学部预览视角：信息卡移到左侧，右侧留给东侧大跑道 */
+  #top.view-middle .panel{left:28px; right:auto}
+}
+
+.materials-modal{
+  position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center;
+  padding:26px; background:rgba(18,25,21,.56); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px);
+  opacity:0; transition:opacity .22s ease;
+}
+.materials-modal[hidden]{display:none}
+.materials-modal.open{opacity:1}
+.materials-sheet{
+  position:relative; width:min(1100px,100%); max-height:92svh; overflow:auto; overscroll-behavior:contain;
+  background:var(--paper-2); border:1px solid rgba(28,36,31,.1); border-radius:26px;
+  padding:30px 30px 26px; box-shadow:0 30px 90px rgba(15,20,16,.34);
+  transform:translateY(14px) scale(.985); transition:transform .26s cubic-bezier(.2,.8,.2,1);
+  scrollbar-width:thin;
+}
+.materials-modal.open .materials-sheet{transform:none}
+.materials-close{
+  position:sticky; top:0; float:right; z-index:5; width:36px; height:36px; margin:-10px -8px 0 0;
+  border:1px solid var(--line); border-radius:50%; background:rgba(255,253,249,.95); cursor:pointer;
+  font-size:20px; line-height:32px; color:#394139; box-shadow:0 4px 14px rgba(40,35,25,.1);
+}
+.materials-close:hover{background:#1f2b25; color:#fff; border-color:#1f2b25}
+.materials-head{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:28px; align-items:center; margin-bottom:22px; padding-right:26px}
+.materials-head .eyebrow{margin-bottom:10px; color:var(--clay)}
+.materials-head h2{margin:0; font-family:var(--serif); font-size:clamp(26px,3.2vw,38px); line-height:1.2; letter-spacing:-.02em}
+.materials-head h2 span{font-weight:500; color:#8a4b31; font-size:.68em}
+.materials-lede{margin:12px 0 0; max-width:650px; font-size:12.5px; line-height:1.8; color:#5d6159}
+.materials-brand{display:block; height:62px; width:auto; border-radius:12px; background:#fff; padding:8px 12px; box-shadow:0 8px 24px rgba(50,42,28,.08); border:1px solid var(--line-soft)}
+.materials-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.mat-card{display:flex; flex-direction:column; overflow:hidden; border-radius:18px; border:1px solid var(--line-soft); background:rgba(255,253,249,.9); box-shadow:0 8px 26px rgba(50,42,28,.05)}
+.mat-card img{display:block; width:100%; height:196px; object-fit:cover; background:#e9e3d8}
+.mat-card.mat-feature{grid-column:1/-1; display:grid; grid-template-columns:1.3fr .9fr; align-items:stretch}
+.mat-card.mat-feature img{height:100%; min-height:300px; max-height:380px}
+.mat-copy{padding:15px 17px 17px; display:flex; flex-direction:column; gap:7px}
+.mat-tag{font-size:10px; font-weight:700; letter-spacing:.1em; color:var(--clay); text-transform:uppercase}
+.mat-copy h3{margin:0; font-family:var(--serif); font-size:16.5px; line-height:1.42; font-weight:700; letter-spacing:-.01em; color:#232b25}
+.mat-copy p{margin:0; font-size:11.8px; line-height:1.75; color:#64675f}
+.mat-copy p b{color:#353d36; font-weight:600}
+.materials-method{display:grid; grid-template-columns:1.25fr .75fr; gap:22px; margin-top:18px; padding:20px 22px; border-radius:20px; background:#ece5d9}
+.materials-method h3{margin:0 0 9px; font-family:var(--serif); font-size:17px; letter-spacing:-.01em}
+.materials-method ol{margin:0; padding-left:20px; font-size:11.8px; line-height:1.8; color:#555a53}
+.materials-method li + li{margin-top:5px}
+.materials-method b{color:#252d27}
+.materials-source p{margin:0 0 8px; font-size:11.4px; line-height:1.75; color:#66665d}
+@media (max-width:960px){
+  .mark-logo img{height:34px}
+  .materials-modal{padding:10px}
+  .materials-sheet{padding:18px 15px 16px; border-radius:20px; max-height:94svh}
+  .materials-head{grid-template-columns:1fr; gap:12px; padding-right:20px}
+  .materials-brand{height:44px; padding:6px 9px}
+  .materials-grid{grid-template-columns:1fr}
+  .mat-card.mat-feature{grid-template-columns:1fr}
+  .mat-card.mat-feature img{min-height:0; max-height:none; height:auto}
+  .mat-card img{height:auto; max-height:260px}
+  .materials-method{grid-template-columns:1fr; gap:14px; padding:16px}
+}
+@media (max-width:560px){
+  .mark-logo img{height:30px}
+  .nav-links a[href="#method"]{display:none}
+  .view-btn small{padding:1px 4px; font-size:8.5px}
+  .hotspot.mid-label .txt{font-size:10px}
+}
+
+/* 修：hidden 按钮不被 flex 样式覆盖 */
+.panel-actions .mini-btn[hidden]{display:none !important}
+.mark-logo img{height:46px}
+.mat-card img{height:auto; aspect-ratio:16/9; max-height:none; object-fit:contain; background:#e9e3d8}
+.mat-card.mat-feature img{height:100%; min-height:0; max-height:none; aspect-ratio:auto; object-fit:cover}
+.mat-card.mat-feature .mat-copy{justify-content:center; padding:22px 24px; gap:9px}
+.mat-card.mat-feature .mat-copy h3{font-size:19px}
+@media (max-width:960px){
+  .mark-logo img{height:34px}
+  .mat-card.mat-feature img{aspect-ratio:16/9; height:auto; object-fit:contain}
+  .mat-card.mat-feature .mat-copy{padding:15px 17px 17px}
+}
+@media (max-width:560px){ .mark-logo img{height:30px} }
+
+@media (max-width:960px){
+  .materials-head h2{font-size:24px}
+  .materials-head h2 span{display:block; margin-top:5px; font-size:.8em}
+  .materials-head .eyebrow{letter-spacing:.06em; font-size:9pt}
+}
+
+@media (max-width:960px){
+  .view-middle .hotspot.minor .txt{font-size:10px; padding:3px 6px}
+  .view-middle .hotspot .pin{width:8px;height:8px}
+}
