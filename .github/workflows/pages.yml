@@ -1,4 +1,4 @@
-name: Deploy static site to GitHub Pages
+name: Sync site and deploy GitHub Pages
 
 on:
   push:
@@ -24,32 +24,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Bootstrap site files (first run only)
-        if: hashFiles('index.html') == ''
-        run: |
-          set -euo pipefail
-          curl -fsSL -A "Mozilla/5.0" "https://aka.doubaocdn.com/s/flvW2WOs1y" -o /tmp/site.zip
-          unzip -q -o /tmp/site.zip -d .
-          rm -f /tmp/site.zip
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore: add full site source and built index [skip ci]" || true
-          git push || echo "warning: bootstrap commit push skipped"
-
       - name: Rebuild index.html from source
         run: python3 build.py
 
-      - name: Configure Pages
+      - name: Sync site.txt for the CDN loader
+        run: |
+          set -euo pipefail
+          cp index.html site.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync site.txt from built index [skip ci]" || true
+            git push || echo "warning: site.txt push skipped"
+          fi
+
+      - name: Configure Pages (skipped gracefully until Pages is enabled)
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
       - name: Upload Pages artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
 
       - name: Deploy to GitHub Pages
+        if: steps.pages.outcome == 'success'
         id: deployment
         uses: actions/deploy-pages@v4
