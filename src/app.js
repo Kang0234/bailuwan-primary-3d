@@ -42,9 +42,9 @@ renderer.toneMappingExposure = 1.03;
 renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xF0EBE2, 300, 560);
+scene.fog = new THREE.Fog(0xF0EBE2, 420, 1050);
 
-const camera = new THREE.PerspectiveCamera(33, 1, 0.5, 1000);
+const camera = new THREE.PerspectiveCamera(33, 1, 0.5, 5000);
 camera.position.set(118, 124, 156);
 
 const controls = new OrbitControls(camera, canvas);
@@ -55,7 +55,7 @@ controls.rotateSpeed = 0.55;
 controls.zoomSpeed = 0.75;
 controls.panSpeed = 0.8;
 controls.minDistance = 24;
-controls.maxDistance = 340;
+controls.maxDistance = 1600;
 controls.minPolarAngle = 0.025;
 controls.maxPolarAngle = Math.PI * 0.55;
 controls.autoRotateSpeed = 0.42;
@@ -374,6 +374,36 @@ function addBox(parent, w, h, d, mat, x, y, z, cast = true, receive = true) {
   parent.add(m);
   return m;
 }
+// 环形扇区（用于弧形阶梯看台）：r0/r1 为内外半径，角度按 XZ 平面弧度
+function addAnnularSector(parent, cx, cz, r0, r1, a0, a1, height, material, y = 0, seg = 40, cast = true, receive = true) {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = a0 + (a1 - a0) * i / seg;
+    pts.push([cx + Math.cos(a) * r1, cz + Math.sin(a) * r1]);
+  }
+  for (let i = seg; i >= 0; i--) {
+    const a = a0 + (a1 - a0) * i / seg;
+    pts.push([cx + Math.cos(a) * r0, cz + Math.sin(a) * r0]);
+  }
+  const geo = new THREE.ExtrudeGeometry(shapeFromXZ(pts), { depth: height, bevelEnabled: false, curveSegments: 1 });
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, material);
+  m.position.y = y;
+  m.castShadow = cast; m.receiveShadow = receive;
+  parent.add(m);
+  return m;
+}
+// 两点之间的圆杆（栏杆、斜撑）
+function addRod(parent, p1, p2, radius, material, cast = true) {
+  const dir = new THREE.Vector3().subVectors(p2, p1);
+  const len = dir.length();
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 7), material);
+  rod.position.copy(p1).add(p2).multiplyScalar(0.5);
+  rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  rod.castShadow = cast; rod.receiveShadow = true;
+  parent.add(rod);
+  return rod;
+}
 
 /* ============================================================
    4. 世界：地形、道路、周边体量
@@ -505,6 +535,56 @@ function createContextSlab({ x, z, w, d, floors, color = 0xE3DED5, roofColor = 0
   return g;
 }
 
+/* ---------- 生研所：只用一片密林示意（西北侧约 1 km，位于北门向左/西方向） ---------- */
+function buildShengyansuoGrove() {
+  const x0 = -314, x1 = -190, z0 = -158, z1 = -42;
+  const groundMat = std(0xAEC2A0, { roughness: 1 });
+  worldRoot.add(flatRect(x0, z0, x1, z1, groundMat, 0.022, false));
+  // 林下深浅不同的草地斑块与一条林缘小径
+  worldRoot.add(flatRect(x0 + 9, z0 + 10, x1 - 10, z1 - 12, std(0xA4B996, { roughness: 1 }), 0.027, false));
+  worldRoot.add(flatRect(x1 - 42, -92, x1 + 2, -87.2, std(0xD8D0C0, { roughness: 1 }), 0.034, false));
+  worldRoot.add(flatRect(x0 + 24, -112, x1 - 24, -107.5, std(0xCFC7B7, { roughness: 1 }), 0.034, false));
+
+  let seed = 20261219;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const items = [];
+  for (let gx = x0 + 5; gx <= x1 - 4; gx += 6.8) {
+    for (let gz = z0 + 5; gz <= z1 - 4; gz += 7.0) {
+      const x = gx + (rand() - 0.5) * 3.5;
+      const z = gz + (rand() - 0.5) * 3.5;
+      const edge = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+      if (edge < 9 && rand() < 0.4) continue;
+      items.push({ x, z, s: 0.95 + rand() * 0.5, rot: rand() * 6.28, c: Math.floor(rand() * 5) });
+    }
+  }
+  const count = items.length;
+  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.27, 2.6, 6);
+  const crownGeo = new THREE.IcosahedronGeometry(1.95, 1);
+  const crownGeoB = new THREE.DodecahedronGeometry(1.35, 0);
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, flatShading: true });
+  const trunkMesh = new THREE.InstancedMesh(trunkGeo, MAT.trunk, count);
+  const crownA = new THREE.InstancedMesh(crownGeo, crownMat, count);
+  const crownB = new THREE.InstancedMesh(crownGeoB, crownMat, count);
+  trunkMesh.castShadow = false; crownA.castShadow = false; crownB.castShadow = false;
+  trunkMesh.receiveShadow = true; crownA.receiveShadow = true; crownB.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  const palette = [0x4F7F52, 0x5C8B5A, 0x47774E, 0x689764, 0x548457];
+  items.forEach((p, i) => {
+    const s = p.s;
+    dummy.position.set(p.x, 1.3 * s, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.set(s, s, s);
+    dummy.updateMatrix(); trunkMesh.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(p.x, 4.1 * s, p.z); dummy.rotation.set(0.18, p.rot, 0.12); dummy.scale.set(1.18 * s, 0.95 * s, 1.12 * s);
+    dummy.updateMatrix(); crownA.setMatrixAt(i, dummy.matrix); crownA.setColorAt(i, col.setHex(palette[p.c]));
+    dummy.position.set(p.x + 1.05 * s, 3.7 * s, p.z - 0.35 * s); dummy.rotation.set(0.4, p.rot + 1.2, 0.2); dummy.scale.setScalar(0.95 * s);
+    dummy.updateMatrix(); crownB.setMatrixAt(i, dummy.matrix); crownB.setColorAt(i, col.setHex(palette[(p.c + 2) % palette.length]));
+  });
+  trunkMesh.instanceMatrix.needsUpdate = true; crownA.instanceMatrix.needsUpdate = true; crownB.instanceMatrix.needsUpdate = true;
+  if (crownA.instanceColor) crownA.instanceColor.needsUpdate = true;
+  if (crownB.instanceColor) crownB.instanceColor.needsUpdate = true;
+  worldRoot.add(trunkMesh, crownA, crownB);
+}
+
 function buildContext() {
   buildBaseTerrain();
 
@@ -534,22 +614,27 @@ function buildContext() {
     addBox(worldRoot, 10, 0.25, 5, MAT.sidewalk, 112 + i * 12, 3.15, 52 - i * 2, false, true);
   }
 
-  // 西侧：交子峯萃（邻）
-  worldRoot.add(flatRect(-164, -72, -94, 68, std(0xDAD5CB, { roughness: 1 }), 0.02));
-  createContextSlab({ x: -132, z: -30, w: 16, d: 42, floors: 10 });
-  createContextSlab({ x: -108, z: -28, w: 16, d: 40, floors: 10 });
-  createContextSlab({ x: -132, z: 24, w: 16, d: 38, floors: 9 });
-  createContextSlab({ x: -108, z: 22, w: 16, d: 40, floors: 9 });
-  createContextSlab({ x: -146, z: 57, w: 32, d: 12, floors: 8 });
-  createContextSlab({ x: -112, z: 57, w: 26, d: 12, floors: 8 });
+  // 西侧：交子峯萃（紧挨学校西界，只隔一条国恒街）
+  worldRoot.add(flatRect(-155.2, -68, -87.2, 68, std(0xDAD5CB, { roughness: 1 }), 0.02));
+  // 沿国恒街的第一排贴着校园西界，让“紧挨”关系一眼可见
+  createContextSlab({ x: -98.2, z: -44, w: 14, d: 38, floors: 10 });
+  createContextSlab({ x: -98.2, z: -4, w: 14, d: 36, floors: 10 });
+  createContextSlab({ x: -98.2, z: 34, w: 14, d: 40, floors: 9 });
+  createContextSlab({ x: -122, z: -44, w: 18, d: 38, floors: 9 });
+  createContextSlab({ x: -122, z: -4, w: 18, d: 36, floors: 9 });
+  createContextSlab({ x: -122, z: 34, w: 18, d: 40, floors: 8 });
+  createContextSlab({ x: -146, z: -30, w: 14, d: 50, floors: 10 });
+  createContextSlab({ x: -146, z: 32, w: 14, d: 44, floors: 9 });
 
-  // 北侧：西派交子（邻）
-  worldRoot.add(flatRect(-72, -154, 38, -96, std(0xDDD7CD, { roughness: 1 }), 0.02));
-  createContextSlab({ x: -48, z: -138, w: 42, d: 12, floors: 10 });
-  createContextSlab({ x: 2, z: -138, w: 34, d: 12, floors: 10 });
-  createContextSlab({ x: -45, z: -115, w: 44, d: 12, floors: 9 });
-  createContextSlab({ x: 4, z: -114, w: 32, d: 12, floors: 9 });
-  createContextSlab({ x: 30, z: -132, w: 12, d: 40, floors: 9 });
+  // 北侧：西派交子（隔北侧支路正对学校北面）
+  worldRoot.add(flatRect(-138, -149, -6, -93.5, std(0xDDD7CD, { roughness: 1 }), 0.02));
+  createContextSlab({ x: -121, z: -104.5, w: 28, d: 11, floors: 10 });
+  createContextSlab({ x: -88, z: -104.5, w: 26, d: 11, floors: 10 });
+  createContextSlab({ x: -56, z: -104.5, w: 28, d: 11, floors: 9 });
+  createContextSlab({ x: -26, z: -104.5, w: 22, d: 11, floors: 9 });
+  createContextSlab({ x: -112, z: -128, w: 36, d: 11, floors: 10 });
+  createContextSlab({ x: -72, z: -128, w: 30, d: 11, floors: 10 });
+  createContextSlab({ x: -34, z: -128, w: 32, d: 11, floors: 9 });
   // 东北角公园与少量体量
   worldRoot.add(flatRect(50, -154, 118, -98, std(0xBFD0AE, { roughness: 1 }), 0.02));
   createContextSlab({ x: 82, z: -128, w: 12, d: 40, floors: 8, rot: Math.PI / 2 });
@@ -563,10 +648,11 @@ function buildContext() {
   createContextSlab({ x: -41, z: 146, w: 42, d: 13, floors: 11 });
   createContextSlab({ x: 6, z: 146, w: 34, d: 13, floors: 10 });
 
-  // 远处少量背景体量
-  createContextSlab({ x: -205, z: -40, w: 16, d: 46, floors: 11 });
-  createContextSlab({ x: -205, z: 34, w: 16, d: 44, floors: 10 });
-  createContextSlab({ x: 130, z: 132, w: 38, d: 13, floors: 9 });
+  // 西北侧远处：生研所，只用一片密林示意（北门出去一直往左）
+  buildShengyansuoGrove();
+
+  // 远处少量背景体量（东、南）
+  createContextSlab({ x: 130, z: 132, w: 38, d: 16, floors: 9 });
   createContextSlab({ x: 150, z: 154, w: 30, d: 13, floors: 8 });
 }
 
@@ -741,10 +827,10 @@ function addCars() {
 }
 
 function addStreetTrees() {
-  // 国恒街两侧
+  // 国恒街两侧（西侧行道树贴着交子峯萃临街一侧）
   const westZ = [-66, -52, -38, -24, -10, 4, 18, 32, 46, 60];
   westZ.forEach((z, i) => {
-    addTree(-90.2, z, 0.9 + (i % 3) * 0.06, i, 0.14, true);
+    addTree(-88.9, z, 0.9 + (i % 3) * 0.06, i, 0.14, true);
     if (z < -8 || z > 2) addTree(-73.6, z, 0.82 + (i % 2) * 0.08, i + 2, 0.14, true);
   });
   // 泰吉路两侧
@@ -756,7 +842,7 @@ function addStreetTrees() {
   southX2.forEach((x, i) => addTree(x, 94.4, 0.9, i + 3, 0.14, true));
   // 国维街两侧
   for (let z = -120; z <= 120; z += 22) {
-    addTree(-154.6, z, 1.0 + ((z / 22) % 2) * 0.08, Math.abs(z / 22), 0.14, true);
+    addTree(-156.4, z, 1.0 + ((z / 22) % 2) * 0.08, Math.abs(z / 22), 0.14, true);
     addTree(-185.4, z + 10, 1.0, Math.abs(z / 22) + 2, 0.14, true);
   }
   // 北侧支路
@@ -948,27 +1034,104 @@ function buildField() {
     }
   }
 
-  // ---------- 北端白色弧形看台 ----------
+  // ---------- 北端：白鹭湾操场标志性的弧形阶梯看台 ----------
+  // 依据小学部官方效果图 + 卫星影像：不是封闭顶棚，而是嵌在跑道北弯内侧的
+  // 多级白色弧形阶梯坐阶，外缘带弧形矮墙和一圈紫叶花池。
   const stand = new THREE.Group();
-  stand.position.set(23.5, Y0 + 0.16, -52.5);
-  // 弧形白色顶棚（半个压扁的穹顶）
-  const canopyGeo = new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  const canopy = new THREE.Mesh(canopyGeo, std(0xF7F4EE, { roughness: 0.6, side: THREE.DoubleSide }));
-  canopy.scale.set(10.8, 3.4, 5.4);
-  canopy.position.set(0, 3.4, 0);
-  canopy.castShadow = true;
-  stand.add(canopy);
-  // 细柱
-  for (const [cx0, cz0] of [[-8.5, 3.6], [8.5, 3.6], [-8.5, -3.6], [8.5, -3.6]]) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.4, 8), MAT.white);
-    col.position.set(cx0, 1.7, cz0); col.castShadow = true; stand.add(col);
-  }
-  // 三级看台
-  for (let i = 0; i < 3; i++) {
-    addBox(stand, 17.2, 0.45 + i * 0.45, 1.25, MAT.white, 0, (0.45 + i * 0.45) / 2, 1.2 + i * 1.15, true, true);
-    addBox(stand, 16.4, 0.12, 0.92, MAT.wood, 0, 0.45 + i * 0.45 + 0.07, 1.2 + i * 1.15, true, true);
-  }
   campusRoot.add(stand);
+  const sc = { x: 32, z: -38.0 }; // 与跑道内圈北弯同心
+  const a0 = THREE.MathUtils.degToRad(198);
+  const a1 = THREE.MathUtils.degToRad(342);
+  const standMatA = std(0xF5F1E8, { roughness: 0.88 });
+  const standMatB = std(0xEDE8DD, { roughness: 0.9 });
+  const standWood = std(0xD2A777, { roughness: 0.84 });
+  const standBaseY = Y0 + 0.165;
+  const standR0 = 12.8, standTread = 1.1, standRise = 0.42, standCount = 5;
+  for (let i = 0; i < standCount; i++) {
+    const r = standR0 + i * standTread;
+    const h = (i + 1) * standRise;
+    addAnnularSector(stand, sc.x, sc.z, r, r + standTread, a0, a1, h, i % 2 ? standMatB : standMatA, standBaseY, 44);
+    // 每一级踏面上的暖木色坐凳条
+    addAnnularSector(stand, sc.x, sc.z, r + 0.14, r + 0.62, a0 + 0.025, a1 - 0.025, 0.045, standWood, standBaseY + h, 40);
+  }
+  // 看台外缘弧形靠背矮墙 + 紫叶花池（效果图里跑道外圈的一抹紫）
+  const standRTop = standR0 + standCount * standTread;
+  addAnnularSector(stand, sc.x, sc.z, standRTop, standRTop + 0.42, a0, a1, 2.55, standMatA, standBaseY, 46);
+  addAnnularSector(stand, sc.x, sc.z, standRTop + 0.42, standRTop + 1.04, a0 + 0.02, a1 - 0.02, 0.34, std(0x8E6A88, { roughness: 0.95 }), standBaseY, 44, false, true);
+  addAnnularSector(stand, sc.x, sc.z, standRTop + 0.47, standRTop + 0.99, a0 + 0.03, a1 - 0.03, 0.08, std(0xA7829D, { roughness: 0.95 }), standBaseY + 0.32, 44, false, true);
+  // 三道径向金属扶手，顺着阶梯的坡度向上
+  for (const deg of [228, 270, 312]) {
+    const a = THREE.MathUtils.degToRad(deg);
+    const ex = Math.cos(a), ez = Math.sin(a);
+    const rIn = standR0 + 0.15, rOut = standR0 + (standCount - 1) * standTread + 0.58;
+    const hIn = standRise, hOut = standCount * standRise;
+    const railBase = standBaseY;
+    for (const lift of [0.95, 0.5]) {
+      addRod(stand,
+        new THREE.Vector3(sc.x + ex * rIn, railBase + hIn + lift, sc.z + ez * rIn),
+        new THREE.Vector3(sc.x + ex * rOut, railBase + hOut + lift, sc.z + ez * rOut),
+        0.045, MAT.metal);
+    }
+    for (let k = 0; k < 5; k++) {
+      const r = rIn + (rOut - rIn) * k / 4;
+      const h = hIn + (hOut - hIn) * k / 4;
+      addRod(stand,
+        new THREE.Vector3(sc.x + ex * r, railBase + h, sc.z + ez * r),
+        new THREE.Vector3(sc.x + ex * r, railBase + h + 0.95, sc.z + ez * r),
+        0.04, MAT.metal);
+    }
+  }
+
+  // ---------- 西侧：教学楼与跑道之间的阶梯退台看台 ----------
+  // 官方效果图里，足球场西侧是层层跌落的混凝土阶梯看台，中间穿插宽楼梯；
+  // 卫星图上正好落在南院东侧教学楼与跑道西直道之间。
+  const westTerrace = new THREE.Group();
+  campusRoot.add(westTerrace);
+  const terraceA = std(0xF3EEE4, { roughness: 0.88 });
+  const terraceB = std(0xE7E1D5, { roughness: 0.9 });
+  const terraceWood = std(0xD2A777, { roughness: 0.84 });
+  const terraceGreen = std(0x7F9E69, { roughness: 0.97 });
+  const tBottomX = -2.95, tStepDepth = 1.32, tRise = 0.42, tCount = 4;
+  const tDeckH = tCount * tRise + 0.26; // 1.94m
+  const tTopX = tBottomX - tCount * tStepDepth; // -8.23
+  const tBaseY = Y0 + 0.03;
+  const buildTerraceBank = (z0, z1) => {
+    const len = z1 - z0, zc = (z0 + z1) / 2;
+    for (let i = 0; i < tCount; i++) {
+      const x2 = tBottomX - i * tStepDepth;
+      const x1 = x2 - tStepDepth;
+      const h = (i + 1) * tRise;
+      addBox(westTerrace, tStepDepth, h, len, i % 2 ? terraceB : terraceA, (x1 + x2) / 2, tBaseY + h / 2, zc, true, true);
+      addBox(westTerrace, 0.52, 0.055, len - 0.7, terraceWood, x2 - 0.42, tBaseY + h + 0.028, zc, true, true);
+    }
+    // 顶部观景平台与靠墙绿篱花池（贴着南院东侧教学楼）
+    addBox(westTerrace, tTopX - (-10.9), tDeckH, len, terraceA, (tTopX - 10.9) / 2, tBaseY + tDeckH / 2, zc, true, true);
+    addBox(westTerrace, 0.55, 0.3, len - 1.0, terraceGreen, -10.42, tBaseY + tDeckH + 0.15, zc, false, true);
+  };
+  buildTerraceBank(10.5, 21.8);
+  buildTerraceBank(26.2, 41.0);
+  // 中间 4.4m 宽的大台阶（8 级），把两段看台串起来
+  const stairN = 8, stairZ0 = 21.8, stairZ1 = 26.2, stairZC = 24.0;
+  const stairTread = (tBottomX - tTopX) / stairN;
+  for (let j = 0; j < stairN; j++) {
+    const x2 = tBottomX - j * stairTread;
+    const x1 = x2 - stairTread;
+    const h = (j + 1) * (tDeckH / stairN);
+    addBox(westTerrace, stairTread, h, stairZ1 - stairZ0, j % 2 ? terraceB : terraceA, (x1 + x2) / 2, tBaseY + h / 2, stairZC, true, true);
+  }
+  // 大台阶两侧的金属扶手与立柱
+  for (const zz of [stairZ0 + 0.22, stairZ1 - 0.22]) {
+    for (const lift of [0.94, 0.5]) {
+      addRod(westTerrace,
+        new THREE.Vector3(tBottomX, tBaseY + lift, zz),
+        new THREE.Vector3(tTopX, tBaseY + tDeckH + lift, zz), 0.045, MAT.metal);
+    }
+    for (const k of [0, 0.5, 1]) {
+      const x = tBottomX + (tTopX - tBottomX) * k;
+      const h = tDeckH * k;
+      addRod(westTerrace, new THREE.Vector3(x, tBaseY + h, zz), new THREE.Vector3(x, tBaseY + h + 0.94, zz), 0.04, MAT.metal);
+    }
+  }
 }
 
 function buildCampusTrees() {
@@ -1441,12 +1604,15 @@ const HOTSPOTS = [
   { key: 'field', label: '运动场 · 蓝色跑道', pos: [32, 2.2, 26] },
   { key: 'roof', label: '屋顶花园', pos: [-17.8, 13.2, 27], minor: true },
   { key: 'link', label: '综合楼 / 连廊', pos: [-18, 13.5, -18], minor: true },
+  { key: 'field', label: '北端弧形阶梯看台', pos: [32, 5.6, -49.5], minor: true },
+  { key: 'field', label: '西侧阶梯退台', pos: [-6.5, 4.1, 25.5], minor: true },
   // 地图标注
   { map: true, cls: 'road-label', label: '国恒街', pos: [-80.6, 1.2, -12] },
   { map: true, cls: 'road-label', label: '泰吉路', pos: [25, 1.2, 86.2] },
   { map: true, cls: 'road-label', label: '国维街', pos: [-170, 1.2, 31] },
-  { map: true, cls: 'context-label', label: '西派交子（邻）', pos: [-24, 35, -138] },
-  { map: true, cls: 'context-label', label: '交子峯萃（邻）', pos: [-121, 32, 21] },
+  { map: true, cls: 'context-label', label: '西派交子（北面隔路）', pos: [-72, 35, -116] },
+  { map: true, cls: 'context-label', label: '交子峯萃（西侧紧邻）', pos: [-104, 35, 16] },
+  { map: true, cls: 'context-label grove-label', label: '生研所 · 一片绿林（西北）', pos: [-252, 17, -100] },
   { map: true, cls: 'warn-label', label: '中学部在建 · 未纳入模型', pos: [140, 8, 26] }
 ];
 
@@ -1454,7 +1620,7 @@ const INFO = {
   overview: {
     kicker: '校园概览 · OVERVIEW',
     title: '只画小学部，<br>一块 <span class="thin">30 亩</span> 的校园',
-    desc: '这里是成都市七中育才学校白鹭湾校区的<b>小学部</b>，也挂着“成都师范附属小学白鹭湾校区”的校牌。它落在泰吉路与国恒街之间，<b>2026 年 9 月</b>投用；东侧中学部还在施工，所以没有画进模型。',
+    desc: '这里是成都市七中育才学校白鹭湾校区的<b>小学部</b>，也挂着“成都师范附属小学白鹭湾校区”的校牌。它落在南侧泰吉路与西侧国恒街之间，<b>2026 年 9 月</b>投用；东侧中学部还在施工，所以没有画进模型。',
     stats: [
       ['30.3<small> 亩</small>', '净用地约 20,200㎡'],
       ['45,526<small> ㎡</small>', '总建筑面积'],
@@ -1462,7 +1628,7 @@ const INFO = {
       ['2026.09', '正式投用']
     ],
     chips: ['只做小学部', '不含中学部 / 幼儿园', '非东湖校区', '非成都七中本部'],
-    note: '一块近方形的地块：东半侧是操场，西半侧是两组围合式教学楼；北院连着玻璃图书馆，南院东南角是泰吉路校门。',
+    note: '方位（上北下南）：西侧隔着国恒街紧挨交子峯萃，北面隔路正对西派交子；从北门出去一直往左（西）再偏北到生研所，模型只用一片绿林示意。点“06 周边”可看完整的四邻关系。',
     noteType: 'blue'
   },
   north: {
@@ -1503,11 +1669,11 @@ const INFO = {
   },
   field: {
     kicker: '运动场 · SPORTS FIELD',
-    title: '蓝色跑道，<br>占掉校园<em>东半侧</em>',
-    desc: '操场是小学部最大的一块完整空间：外圈为蓝色环形跑道，内场北侧是小足球场和白色弧形看台，南侧并排放两片篮球场。教学楼沿西边展开，推开窗就是操场。',
-    stats: [['约 136<small> m</small>', '跑道外轮廓长（模型）'], ['约 62<small> m</small>', '跑道外轮廓宽（模型）'], ['2 片', '篮球场'], ['1 片', '小足球场']],
-    chips: ['蓝色环形跑道', '白色弧形看台', '足球场 + 篮球场'],
-    note: '跑道与球场尺寸按卫星影像比例估算，仅用于空间示意；操场东侧是窄绿带和围墙边界，再往东才是在建的中学部。',
+    title: '蓝色跑道，<br>和一层层<em>阶梯看台</em>',
+    desc: '操场是小学部最大的一块完整空间：外圈是蓝色环形跑道；北弯内侧是一座白色<b>弧形阶梯看台</b>，五级坐阶沿弯道展开；西侧教学楼与跑道之间是<b>阶梯退台式看台</b>，两段坐阶夹着一部宽楼梯；内场还有条纹小足球场和南侧并排的两片篮球场。',
+    stats: [['136 × 62<small> m</small>', '跑道外轮廓（模型）'], ['5 级弧形', '北端阶梯看台'], ['阶梯退台', '西侧看台 + 大楼梯'], ['2 片 + 1 片', '篮球场 / 小足球场']],
+    chips: ['蓝色环形跑道', '弧形阶梯看台', '阶梯退台看台', '足球场 + 篮球场'],
+    note: '看台按小学部官方效果图与 2026 年卫星影像重做：北端是多级弧形阶梯，西侧是层层退台的混凝土看台，均不是封闭顶棚。跑道与球场尺寸按卫星影像比例估算，仅作空间示意。',
     noteType: 'blue'
   },
   roof: {
@@ -1535,12 +1701,18 @@ const VIEWS = {
   field: { pos: [82, 37, 98], target: [22, 7, -5] },
   gate: { pos: [10, 3.0, 88], target: [-3, 7.0, 61] },
   library: { pos: [35, 27, 12], target: [-8, 13, -45] },
-  plan: { pos: [2, 236, 12], target: [0, 0, -1] }
+  plan: { pos: [2, 236, 12], target: [0, 0, -1] },
+  // 周边方位视角：上北下南，把交子峯萃（西）、西派交子（北）和生研所绿林（西北）一起纳入
+  around: { pos: [-44, 500, 126], target: [-44, 0, -28] }
 };
 // 手机竖屏：总览拉远并略向南看，让校园尽量落在底部信息卡上方
 const MOBILE_OVERVIEW = { pos: [156, 147, 216], target: [0, 3, 17] };
+// 手机竖屏横向上很窄，周边视角需要拉得更高才能同时装下西侧交子峯萃和西北角生研所绿林；
+// 手机端切换到“周边”时会临时收起底部信息卡，让整幅方位图铺满屏幕。
+const MOBILE_AROUND = { pos: [-121, 1120, 320], target: [-121, 0, -28] };
 function getView(name) {
   if (isSmallScreen() && name === 'overview') return MOBILE_OVERVIEW;
+  if (isSmallScreen() && name === 'around') return MOBILE_AROUND;
   return VIEWS[name] || VIEWS.overview;
 }
 
@@ -1585,8 +1757,8 @@ function updateLabels() {
     const x = (_proj.x * 0.5 + 0.5) * w;
     const y = (-_proj.y * 0.5 + 0.5) * h;
     if (x < 42 || x > w - 42 || y < 24 || y > h - 24) { item.el.classList.remove('visible'); continue; }
-    // 总览时左上角标题区会盖住左侧，邻地标注避开标题
-    if (item.data.cls === 'context-label' && x < 350 && y < 392) { item.el.classList.remove('visible'); continue; }
+    // 总览时左上角标题区会盖住左侧，邻地标注避开标题；切到“周边 / 俯视”等聚焦视角后正常显示
+    if (item.data.cls === 'context-label' && !$('#top').classList.contains('focused') && x < 350 && y < 392) { item.el.classList.remove('visible'); continue; }
     // 建筑热点做遮挡检测：每 3 帧刷新一次，其余帧沿用上次结果
     if (!item.data.map) {
       if (labelTick % 3 === 0) {
@@ -1692,6 +1864,7 @@ $$('.view-btn').forEach(btn => {
     $$('.view-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
     btn.setAttribute('aria-pressed', 'true');
     $('#top').classList.toggle('focused', btn.dataset.view !== 'overview');
+    $('#top').classList.toggle('view-around', btn.dataset.view === 'around');
     flyTo(btn.dataset.view);
     if (selectedKey !== 'overview') selectInfo('overview');
   });
@@ -1836,6 +2009,7 @@ $('#replayProjection').addEventListener('click', () => {
   selectInfo('overview');
   $$('.view-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === 'overview' ? 'true' : 'false'));
   $('#top').classList.remove('focused');
+  $('#top').classList.remove('view-around');
   flyTo('overview', { dur: 900 });
   startProjection(160, 2400);
 });
@@ -1888,6 +2062,16 @@ function initialView() {
 }
 initialView();
 
+// 指北针：让 3D 视图里的北向随相机旋转，避免把“左边”误认成西或东
+const compassDial = $('#compassDial');
+function updateCompass() {
+  if (!compassDial) return;
+  const fx = controls.target.x - camera.position.x;
+  const fz = controls.target.z - camera.position.z;
+  const deg = Math.atan2(-fx, -fz) * 180 / Math.PI;
+  compassDial.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+}
+
 // 自动旋转：默认关闭；桌面端投影结束后不自动开启，避免和阅读面板抢注意力
 if (!reducedMotion) {
   startProjection(480, 2600);
@@ -1905,6 +2089,11 @@ function animate(now) {
 
   updateCameraTween(now);
   controls.update();
+  updateCompass();
+  // 雾距跟随相机远近：总览保持柔和空气感，“周边”拉远后仍然清晰
+  const camDistNow = camera.position.distanceTo(controls.target);
+  scene.fog.near = Math.max(420, camDistNow * 1.15);
+  scene.fog.far = Math.max(1050, camDistNow * 2.7);
   // 低机位保护：不允许相机钻到地面以下
   if (camera.position.y < 1.6) { camera.position.y = 1.6; camera.lookAt(controls.target); }
 
