@@ -757,9 +757,9 @@ function addStaticPeople() {
     [24, 35, 0.4, 0.95], [30, 31.5, 2.1, 0.9], [40, 39, 0.9, 0.9], [37, 33, 3.0, 0.86],
     // 北 D 区下沉小院
     [29, -38, 0.1, 0.9], [35, -37.5, 2.6, 0.9],
-    // 南院 C 字中庭
+    // 南院日字内院
     [-36, 32, 0.5, 0.95], [-41, 40, 1.8, 0.9], [-29, 36, 0.2, 0.88], [-38, 48, 2.7, 0.9],
-    // 北院 C 字中庭
+    // 北院日字内院
     [-40, -44, 1.1, 0.9], [-28, -39, 0.3, 0.9], [-45, -36, 2.2, 0.86],
     // 校门广场
     [-4, 69, 0.4, 0.9], [3, 68.5, 2.4, 0.86], [-13, 67, 1.2, 0.92],
@@ -890,8 +890,8 @@ function buildSiteBase() {
   campusRoot.add(edgeLow);
 
   // 铺装分区
-  campusRoot.add(flatRect(-54.5, -55, -16, -31, MAT.pavingWarm, Y0 + 0.025));  // 北院 C 字内院
-  campusRoot.add(flatRect(-54.5, 26, -18, 55, MAT.pavingWarm, Y0 + 0.025));    // 南院 C 字内院
+  campusRoot.add(flatRect(-54.5, -55, -24, -31, MAT.pavingWarm, Y0 + 0.025));  // 北院日字内院
+  campusRoot.add(flatRect(-54.5, 26, -25, 55, MAT.pavingWarm, Y0 + 0.025));    // 南院日字内院
   campusRoot.add(flatRect(-54.5, -14, -12, 10, MAT.pavingLight, Y0 + 0.03));   // 中央庭院
   campusRoot.add(flatRect(-18, 55, 12, 74.4, MAT.pavingLight, Y0 + 0.03));     // 校门广场
   campusRoot.add(flatRect(-6, 62, 8, 74.4, MAT.pavingWarm, Y0 + 0.035));       // 入口引导铺装
@@ -958,12 +958,20 @@ function buildFieldPodium() {
   addBox(campusRoot, 0.5, 0.26, d + 0.7, MAT.white, px2 + 0.08, beltY, cz, false, true);
   addBox(campusRoot, 0.5, 0.26, d + 0.7, MAT.white, px1 - 0.08, beltY, cz, false, true);
 
-  // 平台四周的女墙
+  // 平台四周的女墙（西侧在中央台阶、北院阶梯、南院阶梯三处留口）
   const parY = FIELD_BASE + 0.3;
+  const westGaps = [[-47.75, -38.25], [-8.2, 6.2], [35.75, 45.25]]; // 与下面三座阶梯同宽
+  const westRuns = [];
+  let cur = pz1;
+  for (const [g1, g2] of westGaps) { westRuns.push([cur, g1]); cur = g2; }
+  westRuns.push([cur, pz2]);
   addBox(campusRoot, w + 0.45, 0.6, 0.42, MAT.whiteWarm, cx, parY, pz2 + 0.03, true, true);
   addBox(campusRoot, w + 0.45, 0.6, 0.42, MAT.whiteWarm, cx, parY, pz1 - 0.03, true, true);
   addBox(campusRoot, 0.42, 0.6, d + 0.45, MAT.whiteWarm, px2 + 0.03, parY, cz, true, true);
-  addBox(campusRoot, 0.42, 0.6, d + 0.45, MAT.whiteWarm, px1 - 0.03, parY, cz, true, true);
+  for (const [r1, r2] of westRuns) {
+    if (r2 - r1 < 0.5) continue;
+    addBox(campusRoot, 0.42, 0.6, r2 - r1, MAT.whiteWarm, px1 - 0.03, parY, (r1 + r2) / 2, true, true);
+  }
 
   // 女儿墙上的金属栏杆
   const railTop = FIELD_BASE + 0.6 + 0.95;
@@ -980,7 +988,10 @@ function buildFieldPodium() {
   addRailRun(px1 + 3, pz2 + 0.05, px2 - 3, pz2 + 0.05); // 南
   addRailRun(px1 + 3, pz1 - 0.05, px2 - 3, pz1 - 0.05); // 北
   addRailRun(px2 + 0.05, pz1 + 3, px2 + 0.05, pz2 - 3); // 东
-  addRailRun(px1 - 0.05, pz1 + 3, px1 - 0.05, pz2 - 3); // 西
+  for (const [r1, r2] of westRuns) {
+    if (r2 - r1 < 1.2) continue;
+    addRailRun(px1 - 0.05, r1 + 0.25, px1 - 0.05, r2 - 0.25); // 西侧分段栏杆，阶梯口断开
+  }
 
   // 东侧与北侧女儿墙内侧的紫叶花池（呼应效果图外围的紫色花带）
   const plA = std(0x8E6A88, { roughness: 0.95 });
@@ -990,24 +1001,34 @@ function buildFieldPodium() {
     addBox(campusRoot, lw - 0.16, 0.08, ld - 0.16, plB, px, FIELD_BASE + 0.61, pz, false, true);
   }
 
-  // 中央庭院上操场的宽台阶：从南北院之间的中庭一路走上二层平台
-  const stairW = 13.5, stairZ = -1.0, steps = 10, rise = PODIUM_H / steps, tread = 0.72;
-  const stepMat = std(0xEDE7DC, { roughness: 0.9 });
-  for (let k = 0; k < steps; k++) {
-    const top = FIELD_BASE - (k + 1) * rise;
-    const x2 = px1 - k * tread, x1 = x2 - tread;
-    const h = top - Y0;
-    if (h > 0.04) addBox(campusRoot, tread + 0.02, h, stairW, stepMat, (x1 + x2) / 2, Y0 + h / 2, stairZ, true, true);
-  }
-  const stairFootX = px1 - steps * tread;
-  for (const zz of [stairZ - stairW / 2 - 0.14, stairZ + stairW / 2 + 0.14]) {
-    addRod(campusRoot, new THREE.Vector3(stairFootX, Y0 + 0.95, zz), new THREE.Vector3(px1, FIELD_BASE + 0.95, zz), 0.05, MAT.metal, true);
-    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-      const x = stairFootX + (px1 - stairFootX) * f, y = Y0 + (FIELD_BASE - Y0) * f;
-      addRod(campusRoot, new THREE.Vector3(x, y, zz), new THREE.Vector3(x, y + 0.95, zz), 0.04, MAT.metal, true);
+  // 西侧三座上操场的宽台阶：①中央庭院主台阶 ②北院日字楼东翼前阶梯 ③南院日字楼东翼前阶梯
+  const steps = 10, rise = PODIUM_H / steps, tread = 0.72;
+  const stepMat = std(0xD8CEBC, { roughness: 0.9 });
+  const addWestStair = (stairZ, stairW) => {
+    for (let k = 0; k < steps; k++) {
+      const top = FIELD_BASE - (k + 1) * rise;
+      const x2 = px1 - k * tread, x1 = x2 - tread;
+      const h = top - Y0;
+      if (h > 0.04) {
+        addBox(campusRoot, tread + 0.02, h, stairW, stepMat, (x1 + x2) / 2, Y0 + h / 2, stairZ, true, true);
+        addBox(campusRoot, 0.06, 0.05, stairW, MAT.white, x2 - 0.03, top - 0.025, stairZ, false, true);
+      }
     }
-  }
-  campusRoot.add(flatRect(stairFootX - 2.0, stairZ - stairW / 2, stairFootX, stairZ + stairW / 2, MAT.pavingWarm, Y0 + 0.035));
+    const stairFootX = px1 - steps * tread;
+    for (const zz of [stairZ - stairW / 2 - 0.14, stairZ + stairW / 2 + 0.14]) {
+      addRod(campusRoot, new THREE.Vector3(stairFootX, Y0 + 0.95, zz), new THREE.Vector3(px1, FIELD_BASE + 0.95, zz), 0.05, MAT.metal, true);
+      for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+        const x = stairFootX + (px1 - stairFootX) * f, y = Y0 + (FIELD_BASE - Y0) * f;
+        addRod(campusRoot, new THREE.Vector3(x, y, zz), new THREE.Vector3(x, y + 0.95, zz), 0.04, MAT.metal, true);
+      }
+    }
+    campusRoot.add(flatRect(stairFootX - 2.4, stairZ - stairW / 2, stairFootX, stairZ + stairW / 2, MAT.pavingWarm, Y0 + 0.035));
+    // 台阶顶端的白色压边，强调与平台交接
+    addBox(campusRoot, 0.34, 0.12, stairW + 0.5, MAT.white, px1 - 0.15, FIELD_BASE - 0.02, stairZ, false, true);
+  };
+  addWestStair(-43.0, 9.5);   // 北院教学楼东翼 → 二层操场
+  addWestStair(-1.0, 13.5);   // 中央庭院宽台阶
+  addWestStair(40.5, 9.5);    // 南院教学楼东翼 → 二层操场
 }
 
 function buildField() {
@@ -1161,11 +1182,11 @@ function buildCampusTrees() {
   const sites = [
     // 西入口广场与中央林荫步道
     [-66.5, -21.5, 1.0], [-62, -8.5, 0.9], [-59.5, 4.5, 0.92], [-66.5, 2.0, 0.86],
-    // 中央庭院（南北 C 字楼之间，粉花树集中在这里）
+    // 中央庭院（南北日字楼之间，粉花树集中在这里）
     [-48.5, -5.5, 0.95], [-27.0, -7.5, 0.92], [-25.0, 4.5, 0.88],
-    // 北院 C 字内院
+    // 北院日字内院
     [-44.5, -45.5, 0.88], [-27.5, -48.5, 0.92], [-35.5, -33.0, 0.82],
-    // 南院 C 字内院
+    // 南院日字内院
     [-46.0, 33.5, 0.95], [-31.0, 28.5, 0.85], [-28.5, 44.5, 0.92], [-44.5, 48.5, 0.86],
     // 校门广场
     [-16, 65.5, 0.9], [9.5, 68.5, 0.95], [-17, 72.0, 0.85],
@@ -1861,7 +1882,7 @@ function makeBlossomTree(scale = 1, variant = 0) {
 function buildBuildings() {
   scene.add(buildingsRoot);
 
-  // ---------- 北院教学组团：C 字形，开口朝东面向操场 ----------
+  // ---------- 北院教学组团：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
   // 西侧沿国恒街的 5 层主楼
   buildingsRoot.add(wing({
     x1: -70.5, z1: -72, x2: -54.5, z2: -14, floors: 5, key: 'north', roofGarden: true,
@@ -1877,6 +1898,11 @@ function buildBuildings() {
     x1: -54.5, z1: -31, x2: -16, z2: -14, floors: 4, key: 'north', roofGarden: true,
     overhang: 1.3, roofOverhang: 2.5
   }));
+  // 东侧翼楼：把朝向操场的这一侧封口，形成完整回字形内院（日字形的上半格）
+  buildingsRoot.add(wing({
+    x1: -24, z1: -55, x2: -16, z2: -31, floors: 4, key: 'north', roofGarden: true,
+    overhang: 1.25, roofOverhang: 2.2
+  }));
   // 北立面两条陶木色竖向体块，呼应效果图里的暖色点缀
   for (const xx of [-40, -28]) addBox(buildingsRoot, 3.4, 12.2, 0.5, MAT.terracotta, xx, 6.6, -72 + 0.3, true, true);
 
@@ -1884,7 +1910,7 @@ function buildBuildings() {
   buildLibrary();
 
   // ---------- 中央连接体与跨院连桥 ----------
-  // 西侧 2 层综合连接体，把南北两栋 C 字楼在首层串起来
+  // 西侧 2 层综合连接体，把南北两栋日字楼在首层串起来
   buildingsRoot.add(wing({
     x1: -70.5, z1: -14, x2: -56, z2: 10, floors: 2, floorH: 4.05, key: 'link', roofGarden: true,
     overhang: 1.2, roofOverhang: 2.1, addRoofTrees: false
@@ -1901,7 +1927,7 @@ function buildBuildings() {
   bridge.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'link'; PICKABLES.push(m); } });
   buildingsRoot.add(bridge);
 
-  // ---------- 南院教学组团：C 字形，开口朝东面向操场 ----------
+  // ---------- 南院教学组团：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
   // 西侧 5 层主楼
   buildingsRoot.add(wing({
     x1: -70.5, z1: 10, x2: -54.5, z2: 72, floors: 5, key: 'south', roofGarden: true,
@@ -1918,10 +1944,16 @@ function buildBuildings() {
     overhang: 1.35, roofOverhang: 2.6, ribbedSouthX: [-54, -20]
   }));
 
+  // 东侧翼楼：沿操场一侧封口，形成完整回字形内院（日字形的下半格）
+  buildingsRoot.add(wing({
+    x1: -25, z1: 26, x2: -17, z2: 55, floors: 4, key: 'south', roofGarden: true,
+    overhang: 1.25, roofOverhang: 2.2
+  }));
+
   // 南院东南角：校门雨棚、圆角柱、校牌
   buildGate();
 
-  // ---------- C 字内院的粉花树（效果图里最醒目的庭院特征） ----------
+  // ---------- 日字形内院的粉花树（效果图里最醒目的庭院特征） ----------
   const blossoms = [
     // 北院内院
     [-41.5, -43.5, 0.95], [-29.5, -47.0, 0.88], [-34.5, -36.0, 0.8],
@@ -1972,9 +2004,9 @@ function buildSiteEdgeDetails() {
    ============================================================ */
 const HOTSPOTS = [
   // ---- 小学部（默认 campus: primary）----
-  { key: 'north', label: '北院 C 字教学楼', pos: [-42, 20.6, -41] },
+  { key: 'north', label: '北院教学楼（日字形）', pos: [-42, 20.6, -41] },
   { key: 'library', label: '图书馆 · 玻璃盒子', pos: [-13.5, 19.8, -62] },
-  { key: 'south', label: '南院 C 字教学楼', pos: [-40, 20.6, 40] },
+  { key: 'south', label: '南院教学楼（日字形）', pos: [-40, 20.6, 40] },
   { key: 'gate', label: '校门 · 泰吉路 216 号', pos: [-4.0, 8.7, 67.0], extra: 'gate-label' },
   { key: 'field', label: '二层操场 · 蓝色跑道', pos: [32, 9.6, 6] },
   { key: 'field', label: '北 D 区 · 白色弧形下沉小院', pos: [32, 8.9, -43.5], minor: true },
@@ -2006,7 +2038,7 @@ const INFO = {
   overview: {
     kicker: '校园概览 · OVERVIEW',
     title: '小学部已投用，<br>东侧中学部做 <span class="thin">方案预览</span>',
-    desc: '这里是成都市七中育才学校白鹭湾校区（K15）：西侧<b>小学部</b>（成都师范附属小学白鹭湾校区）2026 年 9 月已投用，<b>蓝色操场整体抬升在二层平台</b>上；东侧<b>中学部</b>还在施工，按用地条件图、官方效果图、K15 鸟瞰图和 2026 卫星影像做成 3D 方案预览。本轮又补了设计方基准方中方案、施工航拍与 2026 专项债等公开资料，把中学地块深度、4 条东西向退台教学楼、400m 跑道、北侧高层和小学两栋 C 字楼一起重新校准。',
+    desc: '这里是成都市七中育才学校白鹭湾校区（K15）：西侧<b>小学部</b>（成都师范附属小学白鹭湾校区）2026 年 9 月已投用，<b>蓝色操场整体抬升在二层平台</b>上；东侧<b>中学部</b>还在施工，按用地条件图、官方效果图、K15 鸟瞰图和 2026 卫星影像做成 3D 方案预览。本轮又补了设计方基准方中方案、施工航拍与 2026 专项债等公开资料，把中学地块深度、4 条东西向退台教学楼、400m 跑道、北侧高层和小学两栋日字形教学楼一起重新校准。',
     stats: [
       ['2F', '小学操场 · 二层平台'],
       ['30.3<small> 亩</small>', '小学部净用地'],
@@ -2019,11 +2051,11 @@ const INFO = {
   },
   north: {
     kicker: '北院 · 教学组团',
-    title: '北院，<br>一栋开口朝操场的 <em>C 字楼</em>',
-    desc: '北院不是 L 形，而是西侧 5 层主楼 + 南北两翼 4 层翼楼围成的 <b>C 字形</b>：开口朝东，正对二层操场。白色水平挑板、陶土色窗套和屋顶花园沿立面展开，C 字中间围出一座约 24m 宽的内院，种着效果图里标志性的粉花树。',
-    stats: [['5F', '西侧沿国恒街主楼'], ['4F', '南北两翼'], ['C 形', '开口朝东面向操场'], ['内院', '粉花树庭院']],
-    chips: ['白 + 陶土色', 'C 字围合', '粉花树内院'],
-    note: '按 2025-12 官方小学效果图、2026 卫星图与建成航拍校准：两栋 C 字楼分列操场西北、西南，开口都朝东。',
+    title: '北院，<br>四边封口的 <em>日字教学楼</em>',
+    desc: '北院不是开口朝操场的 C 字楼，而是西侧 5 层主楼 + 北、南、东三面 4 层翼楼围成的 <b>日字形（完整回字内院）</b>：<b>靠近操场的东侧同样封口</b>，内院约 30×24m，种着效果图里标志性的粉花树。白色水平挑板、陶土色窗套和屋顶花园沿立面展开；东翼外侧留出宽阶梯，直上二层操场。',
+    stats: [['5F', '西侧沿国恒街主楼'], ['4F', '北、南、东三翼'], ['日字形', '四边封口 · 东侧临操场'], ['9.5m 宽', '东翼前阶梯上操场']],
+    chips: ['白 + 陶土色', '日字形围合', '东侧封口', '阶梯直上操场'],
+    note: '按 2026 建成航拍、卫星图与现场观察校准：两栋楼分列操场西北、西南，临操场一侧都是封口的，整体像“日”字形；操场西侧在中央庭院和两栋楼东翼前共留了三座阶梯。',
     noteType: 'blue'
   },
   library: {
@@ -2037,11 +2069,11 @@ const INFO = {
   },
   south: {
     kicker: '南院 · 教学组团',
-    title: '南院，<br>沿泰吉路展开的另一栋 <em>C 字楼</em>',
-    desc: '南院与北院对称：西侧 5 层主楼、北侧 4 层翼楼、南侧沿泰吉路 5 层主楼围出一个开口朝东的 C 字形内院。南侧沿街立面用白色横向线条和陶土色窗套收边，内院里是彩色活动圆圈和粉花树；校门紧贴在南院东南角。',
-    stats: [['5F', '西侧 + 沿泰吉路主楼'], ['4F', '北侧翼楼'], ['C 形', '开口朝东面向操场'], ['内院', '活动圆圈 + 粉花树']],
-    chips: ['C 形围合', '沿泰吉路白线条立面', '粉花树内院'],
-    note: '旧版模型把南院做成带东侧翼楼、沿街长条的“大围合”，与 2026 卫星图不符；本轮已改回两翼围合、东侧开口的 C 字形。',
+    title: '南院，<br>沿泰吉路展开的 <em>日字教学楼</em>',
+    desc: '南院与北院同构：西侧 5 层主楼、北侧 4 层翼楼、东侧临操场 4 层翼楼、南侧沿泰吉路 5 层主楼围成一个<b>四边封口的日字形内院</b>。南侧沿街立面用白色横向线条和陶土色窗套收边，内院里是彩色活动圆圈和粉花树；东翼前留出宽阶梯通往二层操场，校门紧贴在南院东南角。',
+    stats: [['5F', '西侧 + 沿泰吉路主楼'], ['4F', '北侧 + 东侧翼楼'], ['日字形', '四边封口 · 东侧临操场'], ['9.5m 宽', '东翼前阶梯上操场']],
+    chips: ['日字形围合', '东侧封口', '沿泰吉路白线条立面', '阶梯直上操场'],
+    note: '旧版曾把这里做成东侧开口的 C 字楼；按现场观察和 2026 建成航拍纠正——临操场一侧是封口的，东翼前留阶梯上二层操场。',
     noteType: 'blue'
   },
   gate: {
@@ -2056,7 +2088,7 @@ const INFO = {
   field: {
     kicker: '二层操场 · SPORTS FIELD',
     title: '抬到二层的操场，<br>蓝色跑道 + <em>下沉小院与篮球场</em>',
-    desc: '小学部操场整体抬升约 <b>4.8 米</b>，坐在首层功能用房之上（红星新闻 2026-08 提到运动场下方藏着游泳馆、报告厅、室内篮球馆和食堂）。平台外圈是南北向蓝色环形跑道；<b>北 D 区</b>是白色弧形雨棚罩着的三级下沉小院，配两片淡蓝色玻璃采光顶；<b>南 D 区</b>是一整片蓝灰色篮球场；内场中部是条纹足球场；西侧由中央庭院宽台阶直接上台。',
+    desc: '小学部操场整体抬升约 <b>4.8 米</b>，坐在首层功能用房之上（红星新闻 2026-08 提到运动场下方藏着游泳馆、报告厅、室内篮球馆和食堂）。平台外圈是南北向蓝色环形跑道；<b>北 D 区</b>是白色弧形雨棚罩着的三级下沉小院，配两片淡蓝色玻璃采光顶；<b>南 D 区</b>是一整片蓝灰色篮球场；内场中部是条纹足球场；西侧由三座宽阶梯上台：中央庭院主台阶，以及北院、南院日字楼东翼前的两座阶梯——<b>操场与教学楼就是靠这些楼梯连接</b>。',
     stats: [['+4.8<small> m</small>', '操场抬升（二层平台）'], ['134 × 68<small> m</small>', '跑道外轮廓（模型）'], ['3 级弧形', '北 D 区下沉小院'], ['1 片标准', '南 D 区篮球场']],
     chips: ['操场在二层', '首层功能用房', '北端下沉小院 + 采光顶', '南端整片篮球场'],
     note: '本轮按 2025-12 官方小学效果图 + 卫星影像纠正了旧版误读：删掉了虚构的“西侧退台看台、13 级入口大台阶、北端五级阶梯看台、两片篮球场”，改为真实的白月牙形下沉小院、两片采光顶和一整片篮球场。',
@@ -2066,17 +2098,17 @@ const INFO = {
     kicker: '屋顶花园 · ROOF GARDEN',
     title: '把屋顶，<br>还给<em>草地和树</em>',
     desc: '北院、南院和图书馆的屋顶都不是空着的：白色挑檐围出的屋面上铺了绿化、步道和小树，层层退台让低层的屋顶变成可进入的露台，也让操场方向的视线更通透。',
-    stats: [['5F', '主楼屋顶'], ['4F', '两翼翼楼屋顶'], ['3F', '图书馆玻璃盒屋顶'], ['多处', '屋顶花园']],
+    stats: [['5F', '主楼屋顶'], ['4F', '翼楼屋顶'], ['3F', '图书馆玻璃盒屋顶'], ['多处', '屋顶花园']],
     chips: ['可进入露台', '与操场视线连通'],
     note: '屋顶花园的种植与铺装按效果图的“绿色退台”意向示意，具体植物配置以校方实际为准。',
     noteType: 'blue'
   },
   link: {
     kicker: '中央连接体 / 连桥 · LINK',
-    title: '两栋 C 字楼之间，<br>一座小连接体和<em>二层玻璃连桥</em>',
-    desc: '南北两栋 C 字楼之间留出一座中央庭院：西端用 2 层连接体把两楼串起来，中间一条 24m 长的二层玻璃连桥跨过庭院，东端则接上操场的宽台阶。庭院里有粉花树、彩色活动场地和一块淡蓝色小活动场。',
+    title: '两栋日字楼之间，<br>一座小连接体和<em>二层玻璃连桥</em>',
+    desc: '南北两栋日字楼之间留出一座中央庭院：西端用 2 层连接体把两楼串起来，中间一条 24m 长的二层玻璃连桥跨过庭院，东端接上操场的中央宽台阶；两栋楼各自的东翼前也各有一座阶梯直上操场。庭院里有粉花树、彩色活动场地和一块淡蓝色小活动场。',
     stats: [['2F', '西侧连接体'], ['约 24<small> m</small>', '跨院玻璃连桥'], ['宽台阶', '庭院 → 二层操场'], ['中央庭院', '粉花树 + 活动场地']],
-    chips: ['连接南北 C 字楼', '玻璃连桥', '上操场的宽台阶'],
+    chips: ['连接南北日字楼', '玻璃连桥', '上操场的宽台阶'],
     note: '连桥与连接体为空间关系示意，具体房间功能未在公开资料中逐项披露。',
     noteType: 'blue'
   },
