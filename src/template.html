@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>七中育才白鹭湾校区 · 小学部 / 中学部 3D 校园</title>
-<meta name="description" content="成都市七中育才学校白鹭湾校区交互式 3D 校园：小学部已投用（操场在二层平台，含弧形阶梯看台与退台看台），东侧在建中学部按官方效果图与卫星影像做成 3D 方案预览，并可打开中学部建模材料逐张浏览。">
+<meta name="description" content="成都市七中育才学校白鹭湾校区交互式 3D 校园：小学部已投用（操场在二层平台，两栋 C 字教学楼、北 D 下沉小院），东侧在建中学部按用地条件图、官方效果图与卫星影像重做为 308×274m 方案预览（4 条退台教学楼、400m 跑道、约 10F 宿舍/综合楼），并附 2024–2026 建模材料逐张浏览。">
 <meta name="theme-color" content="#f4f0e8">
 <link rel="icon" type="image/png" href="__ASSET:favicon.png__">
 <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
@@ -32,7 +32,7 @@
     <nav class="nav-links" aria-label="页面导航">
       <a href="#top">3D 校园</a>
       <a href="#method">测绘与依据</a>
-      <a href="#materials" data-open-materials>中学部材料</a>
+      <a href="#materials" data-open-materials>建模材料</a>
       <a href="https://github.com/Kang0234/bailuwan-primary-3d" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
   </header>
@@ -75,7 +75,7 @@
     <div class="panel-actions" aria-label="模型控制">
       <button class="mini-btn" id="toggleLabels" type="button" aria-pressed="true"><span class="led"></span>标签</button>
       <button class="mini-btn" id="toggleRotate" type="button" aria-pressed="false"><span class="led"></span>自动旋转</button>
-      <button class="mini-btn accent" id="openMaterials" type="button" hidden>中学部建模材料</button>
+      <button class="mini-btn accent" id="openMaterials" type="button" hidden>查看建模材料</button>
       <button class="mini-btn accent" id="replayProjection" type="button">重播投影</button>
     </div>
   </aside>
@@ -336,94 +336,151 @@
 </section>
 
 
-<!-- ==================== 中学部建模材料弹窗 ==================== -->
+<!-- ==================== 建模材料弹窗 ==================== -->
 <div class="materials-modal" id="materialsModal" hidden role="dialog" aria-modal="true" aria-labelledby="materialsTitle">
   <div class="materials-sheet">
     <button class="materials-close" id="materialsClose" type="button" aria-label="关闭建模材料">×</button>
     <div class="materials-head">
       <div>
-        <p class="eyebrow">MIDDLE SCHOOL · PREVIEW MATERIALS</p>
-        <h2 id="materialsTitle">中学部建模材料 <span>· 在建方案预览</span></h2>
-        <p class="materials-lede">把公开效果图、K15 鸟瞰图、2026 卫星影像和施工照片整理在一起，逐张说明它们分别对应 3D 模型里的哪一部分。中学部仍在施工，这里是<b>方案预览</b>，不是竣工图。</p>
+        <p class="eyebrow">CAMPUS MATERIALS · 2024–2026</p>
+        <h2 id="materialsTitle">建模材料 <span>· 小学部已投用 / 中学部在建</span></h2>
+        <p class="materials-lede">这里把 2024 用地条件图、官方效果图、设计方基准方中方案、施工航拍、2026 卫星影像和现场实拍放在一起，逐张说明它们分别对应 3D 模型里的哪一部分。本轮新增 10 余张公开资料，并据此重做了小学部两栋 C 字楼、操场南北 D 区，以及中学部 308×274m 地块、4 条退台教学楼、400m 跑道、北侧高层、圆厅、体育馆和南入口。<b>中学部仍是方案预览，不是竣工图。</b></p>
       </div>
       <img class="materials-brand" src="__ASSET:brand_wordmark_white_web.jpg__" alt="七中育才白鹭湾校区 · Yucai High School">
     </div>
 
     <div class="materials-grid">
       <article class="mat-card mat-feature">
-        <img src="__ASSET:material_middle_render.jpg__" alt="官方中学效果图：蓝色跑道与白色挑檐、陶土色窗带的阶梯退台教学楼" loading="lazy">
+        <img src="__ASSET:material_2026_bird.jpg__" alt="2026 白鹭湾校区俯视效果图：4 条东西向阶梯退台教学楼、北侧高层、西南体育馆、东侧 400m 跑道" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">01 · 官方中学效果图</span>
-          <h3>白色挑檐 + 陶土色窗带 + 面向蓝色跑道的阶梯退台</h3>
-          <p><b>对应模型：</b>教学组团“白色水平挑板 + 陶土色窗套 + 层层退台”的立面语言；大跑道放在组团东侧，教学楼朝操场逐级降低。</p>
-          <p><b>观察重点：</b>退台呈阶梯状朝操场逐级降低；立面为白色水平挑板 + 陶土色窗带；前景为蓝色跑道与绿色足球场。</p>
+          <span class="mat-tag">01 · 2026 俯视效果图（总校准图）</span>
+          <h3>一张图看清中学部：4 条退台长条 + 北端高层 + 西南体育馆 + 东侧 400m 跑道</h3>
+          <p><b>对应模型：</b>这是本轮最关键的校准依据。教学组团确定为 4 条平行东西向长条，自西向东由 7 层降到 3 层；北端是一栋约 10 层高层；中部圆形鼓楼；西南角白色肋条坡屋顶体育馆；南侧入口有采光顶；东侧是完整的 400m 跑道和一块足球场，没有橙红小场。</p>
+          <p><b>观察重点：</b>看建筑长轴方向、条带数量、与跑道的间距，以及整个地块“东西 308m × 南北 274m”的纵深。</p>
         </div>
       </article>
 
       <article class="mat-card">
-        <img src="__ASSET:material_site_sat.jpg__" alt="2026卫星影像标注：西侧小学部、中部中学部教学组团、东侧中学部大操场" loading="lazy">
+        <img src="__ASSET:material_land_plot.jpg__" alt="2024 用地条件图：地块一 308.43×274.32m、地块二小学 144.81×146.76m，以及班数与建筑面积指标" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">02 · 2026 卫星影像对位</span>
-          <h3>东侧大操场、西侧教学组团的实际落位</h3>
-          <p><b>对应模型：</b>确定中学部在小学部东侧隔规划路；教学组团占西半、大跑道占东半；模型范围约 340 × 150 米。</p>
+          <span class="mat-tag">02 · 2024 用地条件图（定量边界）</span>
+          <h3>地块一 308.43 × 274.32m，地块二小学 144.81 × 146.76m</h3>
+          <p><b>对应模型：</b>修正旧版最大误差——原中学地块 340×150m 只有真实南北深度的一半。现改为东西 308.4m、南北 274.3m，南边界与小学对齐；小学 30.3 亩、144.8m 见方。指标：幼儿园 9 班、初高中 48+48 班、小学 30 班；总建面 211,610㎡。</p>
         </div>
       </article>
 
       <article class="mat-card">
-        <img src="__ASSET:material_k15_aerial.jpg__" alt="白鹭湾校区K15鸟瞰效果图：左侧小学部，中部中学部组团，右侧大操场" loading="lazy">
+        <img src="__ASSET:material_middle_view.jpg__" alt="官方中学效果图：站在大操场看西侧 4 条阶梯退台教学楼，白色挑檐与陶土色窗带" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">03 · K15 整体鸟瞰效果图</span>
-          <h3>小学部、中学部、大操场三者的整体关系</h3>
-          <p><b>对应模型：</b>确定中学部组团沿东西向展开、中央留出大草坪、东侧大跑道比小学部操场大一圈；也用于屋顶绿化和陶土色点缀的比例。</p>
+          <span class="mat-tag">03 · 官方中学效果图（操场视角）</span>
+          <h3>白色挑檐 + 陶土色窗带，退台一层层落向操场</h3>
+          <p><b>对应模型：</b>教学楼立面语言、西高东低的退台关系、东西向长轴与蝴蝶形白色折板雨棚；跑道内侧为完整足球场。</p>
         </div>
       </article>
 
       <article class="mat-card">
-        <img src="__ASSET:material_primary_elevated.jpg__" alt="官方小学效果图：抬升在二层平台上的操场，外圈挡墙、紫叶花带与大台阶" loading="lazy">
+        <img src="__ASSET:material_middle_plaza.jpg__" alt="官方中学南入口效果图：下沉广场、蓝色玻璃采光顶、白色弧形雨棚、宽台阶，右侧锈红大框" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">04 · 官方小学效果图（操场在二层）</span>
-          <h3>操场不是平地：外挡墙、紫叶花带和上操场的大台阶</h3>
-          <p><b>对应模型：</b>把小学部操场整体抬升约 4.8 米，补出首层立面、女儿墙栏杆、紫叶花池和西侧 13 级入口大台阶。</p>
+          <span class="mat-tag">04 · 官方中学入口效果图</span>
+          <h3>南入口：玻璃采光顶、白色弧形雨棚、下沉广场，右侧紧邻锈红大框</h3>
+          <p><b>对应模型：</b>南入口 24×13m 玻璃采光顶、白色弧形雨棚、5 级宽台阶，以及它和西侧体育馆锈红大框的相对位置。</p>
         </div>
       </article>
 
       <article class="mat-card">
-        <img src="__ASSET:material_k15_overview.jpg__" alt="白鹭湾校区整体方案鸟瞰效果图：中央庭院、共享中心、体育馆与运动场" loading="lazy">
+        <img src="__ASSET:material_bjjf_aerial.jpg__" alt="基准方中方案鸟瞰：街角锈红色大框体育馆入口与后方白色方格高层" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">05 · 校区方案鸟瞰</span>
-          <h3>绿色庭院、圆环广场与白色肋条屋顶的体育馆</h3>
-          <p><b>对应模型：</b>中央圆形广场、草坪与共享学习中心的布局；南侧体育馆采用白色肋条屋顶 + 西侧雨棚的体量示意。</p>
+          <span class="mat-tag">05 · 基准方中方案鸟瞰</span>
+          <h3>街角锈红大框体育馆 + 后方白色方格高层</h3>
+          <p><b>对应模型：</b>体育馆西立面 17m 高锈红色大框门廊与竖向百叶；北侧高层白色方格立面 + 陶土色竖带；也用于校核西南角体育馆与南入口的街角关系。</p>
         </div>
       </article>
 
       <article class="mat-card">
-        <img src="__ASSET:material_construction.jpg__" alt="白鹭湾校区施工现场照片" loading="lazy">
+        <img src="__ASSET:material_bjjf_street.jpg__" alt="基准方中街景效果图：体育馆锈红色大框入口与格栅" loading="lazy">
         <div class="mat-copy">
-          <span class="mat-tag">06 · 现场施工进度</span>
-          <h3>还在建：模型里用两座塔吊和“方案预览”标识</h3>
-          <p><b>对应模型：</b>说明 3D 校园里的中学部是“建成后的方案预览”，不是现状实拍；模型只保留两座塔吊提示在建，主体按完整校园展示。</p>
+          <span class="mat-tag">06 · 基准方中街景效果图</span>
+          <h3>锈红大框近看：框内是竖向格栅与通高入口</h3>
+          <p><b>对应模型：</b>大框的比例（约 17m 高）、框内横向百叶与竖向格栅、前方台阶。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_construction_2026.jpg__" alt="2026 中学部施工现场航拍：主体结构封顶，多栋建筑排布" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">07 · 2026 施工航拍（封顶后）</span>
+          <h3>主体结构已封顶，装修进场；模型仍用两座塔吊提示“在建”</h3>
+          <p><b>对应模型：</b>校核 4 条退台教学楼的排布、北端高层的位置与体量、教学楼之间院落间距；施工进度以 2026 年公开报道为准，模型展示的是建成后的方案预览。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_primary_2025.jpg__" alt="2025-12 官方小学效果图：抬到二层的操场、蓝灰篮球场、玻璃 LIBRARY 盒子、陶红格栅与白色弧形下沉小院" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">08 · 2025-12 官方小学效果图</span>
+          <h3>二层操场：南 D 篮球场、北侧玻璃 LIBRARY 盒子、白色弧形下沉小院</h3>
+          <p><b>对应模型：</b>本轮据此删掉旧版虚构的“西侧退台看台、13 级入口大台阶、五级阶梯看台、两片篮球场”；改为北 D 区白色弧形雨棚 + 三级下沉小院 + 两片玻璃采光顶、南 D 区一整片篮球场、北侧玻璃图书馆与陶红格栅。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_primary_pano.jpg__" alt="锦江发布小学部全景效果图：两栋 C 字教学楼分列操场西北、西南，操场抬升在二层" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">09 · 小学部全景效果图</span>
+          <h3>西侧两栋 C 字楼，东侧整条蓝色跑道，操场整体抬在二层</h3>
+          <p><b>对应模型：</b>两栋 C 字教学楼的围合方式与内院位置、东侧南北向跑道、首层台座与二层平台的高差关系。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_primary_built.jpg__" alt="2026 小学部建成航拍：西侧两栋 C 字教学楼、东侧蓝色跑道、北端月牙形屋面" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">10 · 小学部建成航拍（2026）</span>
+          <h3>从建成航拍核对：C 字楼、北 D 白月牙、南 D 篮球场</h3>
+          <p><b>对应模型：</b>小学部建筑的最终落位与轮廓；北 D 区白色弧形屋顶/下沉小院、两片采光顶，南 D 区整片篮球场，以及跑道东侧贴近规划路的关系。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_gate_actual.jpg__" alt="小学部南门实拍：木格栅吊顶雨棚、白色圆柱校牌与伸缩门" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">11 · 小学南门实拍</span>
+          <h3>泰吉路 216 号：木格栅吊顶、白色圆角柱、两块竖向校牌</h3>
+          <p><b>对应模型：</b>南院东南角校门的圆角白柱、木色吊顶、两块竖牌、伸缩门与入口广场；柱上文字按实拍排版。</p>
+        </div>
+      </article>
+
+      <article class="mat-card">
+        <img src="__ASSET:material_2026_aerial.jpg__" alt="2026 白鹭湾校区整体鸟瞰效果图：小学部与中学部并排，东侧大跑道" loading="lazy">
+        <div class="mat-copy">
+          <span class="mat-tag">12 · 2026 整体鸟瞰</span>
+          <h3>小学部与中学部：隔一条 20m 规划路，中学地块向北再伸出 200 多米</h3>
+          <p><b>对应模型：</b>两校区整体方位、体量高差与周边关系；以及中学北端高层在整体天际线中的位置。</p>
         </div>
       </article>
     </div>
 
     <div class="materials-method">
       <div>
-        <h3>从材料到 3D 模型：怎么对位</h3>
+        <h3>从材料到 3D 模型：本轮怎么校准</h3>
         <ol>
-          <li><b>先定边界：</b>用 2026 卫星影像圈出东侧地块，与小学部 30.3 亩的实测尺度做比例校准。</li>
-          <li><b>再定体量：</b>按效果图把教学组团拆成 2–8 层、朝东逐级退台的 5 组白色 + 陶土色体量，南侧放体育馆，中间留草坪和共享中心。</li>
-          <li><b>操场对位：</b>把大跑道放在地块东半侧，跑道内场放足球场和两端橙红小球场，西直道外放四级小看台。</li>
-          <li><b>标注不确定性：</b>层数、内部功能、跑道精确尺寸为示意；两座塔吊只表示“在建”，不代表真实施工设备位置。</li>
+          <li><b>先定边界：</b>用 2024 用地条件图给出小学 144.81×146.76m、中学 308.43×274.32m，两块地南边界沿泰吉路对齐；两校之间留 20m 规划路。中学地块向北延伸到小学北侧约 200m。</li>
+          <li><b>小学改 C 字楼：</b>按 2025-12 官方效果图、2026 卫星和建成航拍，把西侧改为南北两栋开口朝东的 C 字教学楼；删掉旧版东侧翼楼、沿街长条和虚构看台。</li>
+          <li><b>小学操场对位：</b>操场整体抬升 4.8m 在二层；跑道 134×68m；北 D 区做白色弧形雨棚下沉小院 + 两片采光顶；南 D 区做一整片篮球场；图书馆缩到北侧偏西（22×15m 玻璃盒子）。</li>
+          <li><b>中学重组：</b>4 条东西向长条（96×24m，7F→3F）沿南北排成列，间距 20m；北端 10F 宿舍/综合楼；中部 36m 圆厅；西南 56×56m 肋条体育馆 + 17m 锈红大框；南入口玻璃采光顶与弧形雨棚；东侧 176×88m 400m 跑道 + 100×62m 足球场。</li>
+          <li><b>标注不确定性：</b>圆厅、体育馆具体功能，4 条教学楼各栋层数，以及内部房间分配为按效果图与公开报道推测；班级数、建筑面积存在不同口径，页面已分别注明。</li>
         </ol>
       </div>
       <div class="materials-source">
-        <h3>材料来源</h3>
-        <p>官方效果图：成都商报 / 锦江教育（2025-12-08）；整体鸟瞰：公开设计方案效果图；卫星底图：高德卫星影像（2026）；办学规模：成都教育百科等公开报道。</p>
-        <p>中学部仍在建设，最终以校方和施工单位公布为准。学校公开地址存在泰吉路 216 号（校门门牌）与国恒街 125 号（招聘公告）两种口径，页面沿用泰吉路 216 号。</p>
+        <h3>材料来源（公开资料）</h3>
+        <p>设计方：基准方中《城市绿心，森林学苑｜林家坝TOD配套中小学及幼儿园方案设计》；建设单位：锦江发展集团（2024-07 小学开工、2024-09 中学开工、2026-01 中学封顶）；施工单位：中国五冶（2026-03 4 号楼封顶）。</p>
+        <p>官方效果图与进度：川观新闻 / 红星新闻 / 新浪 2025-12-08（K15 三学段效果图）、2026-08-14（小学启用）；锦江发布 2025-04、2026-01；成都商报 2026-02。指标：锐理 2024-02 用地条件图、2026 年专项债申报、七中育才 2026-10 招聘公告。</p>
+        <p>卫星与实拍：高德卫星影像（2026）、小学南门实拍、安居客建成航拍。口径备注：小学班级 2024 用地条件 30 班 / 2026 家长论坛 40 班；中学 2024 用地条件 96 班 / 4500 人，2026 专项债 138 班 / 6900 学位；校址存在泰吉路 216 号与国恒街 125 号两种表述。最终以校方与官方公布为准。</p>
       </div>
     </div>
   </div>
 </div>
+
 
 <script type="module">
 /*__JS__*/

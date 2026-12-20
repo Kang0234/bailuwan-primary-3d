@@ -592,17 +592,20 @@ function buildContext() {
   buildBaseTerrain();
 
   // 道路骨架
-  addRoadZ(-80.6, 12, -180, 130, { lanes: 3 });        // 国恒街
-  addRoadX(85.0, 20, -235, 478, { lanes: 5 });         // 泰吉路（向东延伸经过中学部南侧）
+  addRoadZ(-80.6, 12, -180, 130, { lanes: 3 });        // 国恒街（小学部西侧）
+  addRoadX(85.0, 20, -235, 478, { lanes: 5 });         // 泰吉路（经过小学部、中学部南侧）
   addRoadZ(-170.0, 24, -200, 150, { lanes: 5, light: true }); // 国维街
-  addRoadX(-83.8, 11, -235, 478, { lanes: 3 });        // 北侧支路（向东延伸经过中学部北侧）
-  addRoadZ(88.0, 11, -180, 130, { lanes: 3 });         // 小学部与中学部之间的东侧规划路
-  addRoadZ(452.0, 18, -180, 150, { lanes: 4 });        // 中学部东侧的城市道路
+  addRoadX(-83.8, 11, -235, 76.4, { lanes: 3 });       // 小学部北侧支路（到两校间规划路为止）
+  addRoadX(-211.0, 20, 76.4, 478, { lanes: 5 });       // 中学部北侧 20m 规划路
+  addRoadZ(83.4, 14, -228, 138, { lanes: 3 });         // 两校之间规划路（向北延伸到中学部北界）
+  addRoadZ(449.0, 40, -262, 162, { lanes: 7, light: true }); // 东侧锦阳大道（红线 54m，模型压缩为 40m）
 
-  addCrosswalk(-7.5, 85, false, 8);   // 泰吉路正对校门的斑马线
+  addCrosswalk(-7.5, 85, false, 8);   // 泰吉路正对小学部校门的斑马线
+  addCrosswalk(182, 85, false, 8);    // 泰吉路正对中学部南入口
   addCrosswalk(-80.6, 86, true, 6);
   addCrosswalk(-170.0, 86, true, 8);
   addCrosswalk(-80.6, -82, true, 5);
+  addCrosswalk(83.4, -60, true, 5);
 
   // 东侧中学部（在建）的 3D 方案预览由 buildMiddleSchool() 单独搭建，见 6b 节
 
@@ -627,11 +630,17 @@ function buildContext() {
   createContextSlab({ x: -112, z: -128, w: 36, d: 11, floors: 10 });
   createContextSlab({ x: -72, z: -128, w: 30, d: 11, floors: 10 });
   createContextSlab({ x: -34, z: -128, w: 32, d: 11, floors: 9 });
-  // 东北角公园与少量体量
-  worldRoot.add(flatRect(50, -154, 118, -98, std(0xBFD0AE, { roughness: 1 }), 0.02));
-  createContextSlab({ x: 82, z: -128, w: 12, d: 40, floors: 8, rot: Math.PI / 2 });
-  createContextSlab({ x: 142, z: -124, w: 34, d: 13, floors: 9 });
-  createContextSlab({ x: 146, z: -106, w: 26, d: 10, floors: 7 });
+  // 锦阳大道以东与中学部北侧的城市背景体量（原东北角已属于中学部用地）
+  createContextSlab({ x: 492, z: -186, w: 38, d: 18, floors: 10 });
+  createContextSlab({ x: 496, z: -144, w: 34, d: 16, floors: 8 });
+  createContextSlab({ x: 490, z: -92, w: 36, d: 18, floors: 11 });
+  createContextSlab({ x: 498, z: -46, w: 32, d: 16, floors: 9 });
+  createContextSlab({ x: 492, z: 6, w: 38, d: 18, floors: 10 });
+  createContextSlab({ x: 498, z: 52, w: 34, d: 18, floors: 8 });
+  createContextSlab({ x: 172, z: -242, w: 62, d: 18, floors: 10 });
+  createContextSlab({ x: 248, z: -244, w: 54, d: 18, floors: 12 });
+  createContextSlab({ x: 324, z: -242, w: 58, d: 18, floors: 9 });
+  createContextSlab({ x: 392, z: -240, w: 48, d: 16, floors: 8 });
 
   // 南侧：万科朗拾交子（邻）
   worldRoot.add(flatRect(-74, 105, 62, 168, std(0xDCD6CB, { roughness: 1 }), 0.02));
@@ -709,8 +718,8 @@ function makePerson(color, scale = 1) {
 
 const runners = [];
 function addRunners() {
-  // 跑道中心线：outer w=62,l=136; inner w=44,l=118 → 中线 w=53,l=127
-  const w = 53, l = 127, cx = 32, cz = -1;
+  // 跑道中心线：outer w=68,l=134; inner w=54,l=106 → 中线 w=61,l=120
+  const w = 61, l = 120, cx = 32, cz = 0;
   const r = w / 2, half = (l - w) / 2;
   const straight = 2 * half, arc = Math.PI * r;
   const total = straight * 2 + arc * 2;
@@ -732,7 +741,7 @@ function addRunners() {
   specs.forEach(([s, speed, scale], i) => {
     const p = makePerson(PEOPLE_COLORS[i % PEOPLE_COLORS.length], scale);
     const [x, z] = pointAt(s);
-    p.position.set(x, Y0 + 0.17, z);
+    p.position.set(x, FIELD_BASE + 0.18, z);
     const holder = new THREE.Group();
     holder.add(p);
     worldRoot.add(holder);
@@ -745,23 +754,24 @@ function addStaticPeople() {
     // 足球场
     [28, -20, 0.04, 0.92], [36, -8, 0.82, 1.0], [24, 2, 0.9, 0.86], [41, -24, 2.0, 0.88],
     // 篮球场
-    [22, 26, 0.4, 0.95], [24, 34, 2.1, 0.9], [42, 31, 0.9, 0.9], [40, 40, 3.0, 0.86],
-    // 看台前
-    [31, -43, 0.1, 0.9], [37, -42, 2.6, 0.9],
-    // 南院中庭
-    [-35, 21, 0.5, 0.95], [-42, 33, 1.8, 0.9], [-29, 31, 0.2, 0.88], [-37, 39, 2.7, 0.9],
-    // 北院中庭
-    [-40, -44, 1.1, 0.9], [-33, -39, 0.3, 0.9], [-45, -34, 2.2, 0.86],
+    [24, 35, 0.4, 0.95], [30, 31.5, 2.1, 0.9], [40, 39, 0.9, 0.9], [37, 33, 3.0, 0.86],
+    // 北 D 区下沉小院
+    [29, -38, 0.1, 0.9], [35, -37.5, 2.6, 0.9],
+    // 南院 C 字中庭
+    [-36, 32, 0.5, 0.95], [-41, 40, 1.8, 0.9], [-29, 36, 0.2, 0.88], [-38, 48, 2.7, 0.9],
+    // 北院 C 字中庭
+    [-40, -44, 1.1, 0.9], [-28, -39, 0.3, 0.9], [-45, -36, 2.2, 0.86],
     // 校门广场
     [-4, 69, 0.4, 0.9], [3, 68.5, 2.4, 0.86], [-13, 67, 1.2, 0.92],
-    // 西侧入口
-    [-62, -16, 0.3, 0.9], [-59, -10, 2.4, 0.88],
+    // 中央庭院
+    [-45, -1, 0.3, 0.9], [-30, 4, 2.4, 0.88],
     // 图书馆平台
-    [-3, -31, 1.0, 0.86], [2, -28, 2.6, 0.86]
+    [-11, -48, 1.0, 0.86], [-5, -46, 2.6, 0.86]
   ];
   positions.forEach(([x, z, ry, sc], i) => {
     const p = makePerson(PEOPLE_COLORS[(i + 2) % PEOPLE_COLORS.length], sc);
-    p.position.set(x, Y0 + 0.1, z);
+    const onField = x > 5 && x < 62 && z > -55 && z < 55;
+    p.position.set(x, onField ? FIELD_BASE + 0.18 : Y0 + 0.1, z);
     p.rotation.y = ry;
     worldRoot.add(p);
   });
@@ -823,31 +833,31 @@ function addStreetTrees() {
   const westZ = [-66, -52, -38, -24, -10, 4, 18, 32, 46, 60];
   westZ.forEach((z, i) => {
     addTree(-88.9, z, 0.9 + (i % 3) * 0.06, i, 0.14, true);
-    if (z < -8 || z > 2) addTree(-73.6, z, 0.82 + (i % 2) * 0.08, i + 2, 0.14, true);
+    if (z < -8 || z > 2) addTree(-73.2, z, 0.82 + (i % 2) * 0.08, i + 2, 0.14, true);
   });
-  // 泰吉路两侧
+  // 泰吉路两侧：小学部段
   const southX = [-68, -54, -40, -26, -12, 12, 26, 40, 54];
-  southX.forEach((x, i) => {
-    addTree(x, 76.0, 0.88 + (i % 3) * 0.05, i + 1, 0.14, true);
-  });
+  southX.forEach((x, i) => addTree(x, 76.0, 0.88 + (i % 3) * 0.05, i + 1, 0.14, true));
   const southX2 = [-60, -42, -24, 12, 30, 48, 66];
   southX2.forEach((x, i) => addTree(x, 94.4, 0.9, i + 3, 0.14, true));
+  // 泰吉路北侧：中学部段（避开南入口广场）
+  for (let x = 108; x <= 420; x += 18) {
+    if (x > 150 && x < 212) continue;
+    addTree(x, 72.0, 0.84 + ((x / 18) % 3) * 0.04, Math.abs(x / 9), 0.14, true);
+  }
+  for (let x = 104; x <= 430; x += 20) addTree(x, 94.4, 0.88, Math.abs(x / 10) + 2, 0.14, true);
   // 国维街两侧
   for (let z = -120; z <= 120; z += 22) {
     addTree(-156.4, z, 1.0 + ((z / 22) % 2) * 0.08, Math.abs(z / 22), 0.14, true);
     addTree(-185.4, z + 10, 1.0, Math.abs(z / 22) + 2, 0.14, true);
   }
-  // 北侧支路
+  // 小学部北侧支路
   for (let x = -60; x <= 70; x += 15) addTree(x, -92.0, 0.92, Math.abs(x / 15), 0.14, true);
-  // 泰吉路东延段（中学部南侧）与两校之间规划路的行道树
-  for (let x = 108; x <= 420; x += 20) {
-    addTree(x, 76.0, 0.86 + ((x / 20) % 3) * 0.04, Math.abs(x / 10), 0.14, true);
-    addTree(x, 94.4, 0.88, Math.abs(x / 10) + 2, 0.14, true);
-  }
-  for (const z of [-66, -46, -26, -6, 26, 46, 66]) {
-    addTree(95.0, z, 0.82, Math.abs(z / 10), 0.14, true);
-    addTree(437.2, z, 0.86, Math.abs(z / 10) + 1, 0.14, true);
-  }
+  // 两校之间规划路东侧 + 锦阳大道西侧树列
+  for (let z = -186; z <= 68; z += 18) addTree(92.5, z, 0.8, Math.abs(z / 12), 0.14, true);
+  for (let z = -238; z <= 72; z += 22) addTree(431.0, z, 0.88, Math.abs(z / 14), 0.14, true);
+  // 中学部北侧规划路
+  for (let x = 108; x <= 426; x += 20) addTree(x, -199.8, 0.86, Math.abs(x / 12), 0.14, true);
 }
 
 /* ============================================================
@@ -880,66 +890,66 @@ function buildSiteBase() {
   campusRoot.add(edgeLow);
 
   // 铺装分区
-  campusRoot.add(flatRect(-71.5, -28, -50.5, -4.2, MAT.pavingWarm, Y0 + 0.025));     // 西入口广场
-  campusRoot.add(flatRect(-50.5, -54, -23.5, -29, MAT.paving, Y0 + 0.025));        // 北院中庭
-  campusRoot.add(flatRect(-50.5, -28.5, -28.5, -4.2, MAT.pavingLight, Y0 + 0.03)); // 中央庭院
-  campusRoot.add(flatRect(-50.5, 9.5, -24, 42.5, MAT.paving, Y0 + 0.025));         // 南院中庭
-  campusRoot.add(flatRect(-20, 62, 12, 74.5, MAT.pavingLight, Y0 + 0.03));         // 校门广场
-  campusRoot.add(flatRect(-6, 62, 8, 74.5, MAT.pavingWarm, Y0 + 0.035));           // 入口引导铺装
+  campusRoot.add(flatRect(-54.5, -55, -16, -31, MAT.pavingWarm, Y0 + 0.025));  // 北院 C 字内院
+  campusRoot.add(flatRect(-54.5, 26, -18, 55, MAT.pavingWarm, Y0 + 0.025));    // 南院 C 字内院
+  campusRoot.add(flatRect(-54.5, -14, -12, 10, MAT.pavingLight, Y0 + 0.03));   // 中央庭院
+  campusRoot.add(flatRect(-18, 55, 12, 74.4, MAT.pavingLight, Y0 + 0.03));     // 校门广场
+  campusRoot.add(flatRect(-6, 62, 8, 74.4, MAT.pavingWarm, Y0 + 0.035));       // 入口引导铺装
+  campusRoot.add(flatRect(-26, -71.5, -0.5, -53.0, MAT.paving, Y0 + 0.025));   // 图书馆前区
 
-  // 台地外围绿化带（东侧与东北角）
+  // 台地外围绿化带（东侧与北侧）
   const greenMat = MAT.lawn;
-  campusRoot.add(flatRect(63.5, -58, 70.6, 67, greenMat, Y0 + 0.03));
-  campusRoot.add(flatRect(36, -73.4, 63, -67.5, greenMat, Y0 + 0.03));
-  campusRoot.add(flatRect(-71.3, -74.5, -3, -71.2, greenMat, Y0 + 0.03));
+  campusRoot.add(flatRect(68.0, -67.5, 71.3, 68, greenMat, Y0 + 0.03));
+  campusRoot.add(flatRect(-71.3, -74.6, -27, -72.0, greenMat, Y0 + 0.03));
+  campusRoot.add(flatRect(0.5, -74.6, 60, -71.5, greenMat, Y0 + 0.03));
 
-  // 中央林荫步道（西入口到操场）
+  // 中央林荫步道
   const pathMat = std(0xF1ECE2, { roughness: 0.96 });
-  campusRoot.add(flatRect(-71.5, -19.5, -28.5, -15.5, pathMat, Y0 + 0.04));
-  campusRoot.add(flatRect(-31.5, -54, -28.5, 42.5, pathMat, Y0 + 0.045));
-  // 南院中庭彩色活动圆圈
+  campusRoot.add(flatRect(-54.5, -2.0, -11.0, 2.0, pathMat, Y0 + 0.04));
+  // 庭院里的彩色活动圆圈（北院偏蓝、南院多彩）
   const circleMatA = std(0x6FA7DD, { roughness: 0.95 });
   const circleMatB = std(0xE1B15C, { roughness: 0.95 });
   const circleMatC = std(0xC97055, { roughness: 0.95 });
-  [[-43, 17, 3.2, circleMatA], [-33, 36, 4.0, circleMatB], [-40, 37, 2.2, circleMatC], [-31.5, 15, 2.0, circleMatC]].forEach(([x, z, r, m]) => {
+  [[-41, 35, 4.2, circleMatB], [-30, 40, 3.2, circleMatA], [-39, 46, 2.4, circleMatC], [-35, 30, 1.8, circleMatC],
+   [-42, -43, 4.0, circleMatA], [-30, -38, 2.6, circleMatB]].forEach(([x, z, r, m]) => {
     const c = new THREE.Mesh(new THREE.CircleGeometry(r, 32), m);
     c.rotation.x = -Math.PI / 2; c.position.set(x, Y0 + 0.055, z); c.receiveShadow = true;
     campusRoot.add(c);
   });
-  // 北院中庭的一小块蓝色活动场地
-  campusRoot.add(flatRect(-45, -50.5, -33, -41.5, std(0x9CBFD9, { roughness: 0.95 }), Y0 + 0.05));
+  // 中央庭院的一块淡蓝色活动场地
+  campusRoot.add(flatRect(-49, 1.0, -40, 8.5, std(0x9CBFD9, { roughness: 0.95 }), Y0 + 0.05));
   const stripeMat = std(0xF5F1E8, { roughness: 0.95 });
-  for (let i = 0; i < 4; i++) campusRoot.add(flatRect(-44.2 + i * 3.0, -50.2, -43.4 + i * 3.0, -41.8, stripeMat, Y0 + 0.06));
+  for (let i = 0; i < 3; i++) campusRoot.add(flatRect(-48.2 + i * 2.7, 1.3, -47.4 + i * 2.7, 8.2, stripeMat, Y0 + 0.06));
 }
 
 
 function buildFieldPodium() {
-  // 二层平台：把蓝色跑道、足球场、篮球场和看台整体托起来的一层建筑
-  const px1 = 0.3, px2 = 65.9, pz1 = -71.9, pz2 = 69.7;
+  // 二层平台：把蓝色跑道、足球场、篮球场和下沉小院整体托起来的一层建筑
+  const px1 = -3.4, px2 = 67.5, pz1 = -68.1, pz2 = 68.1;
   const w = px2 - px1, d = pz2 - pz1, cx = (px1 + px2) / 2, cz = (pz1 + pz2) / 2;
 
   // 主体：一层高的圆角白色基座
-  const body = new THREE.Mesh(roundedSlabGeo(w, d, 10, PODIUM_H), MAT.whiteWarm);
+  const body = new THREE.Mesh(roundedSlabGeo(w, d, 11, PODIUM_H), MAT.whiteWarm);
   body.position.set(cx, Y0 + PODIUM_H / 2, cz);
   body.castShadow = true; body.receiveShadow = true;
   campusRoot.add(body);
 
   // 台面铺装（操场与平台边缘之间的浅色环形空地）
-  const deck = new THREE.Mesh(roundedSlabGeo(w + 0.24, d + 0.24, 10, 0.16), MAT.pavingLight);
+  const deck = new THREE.Mesh(roundedSlabGeo(w + 0.24, d + 0.24, 11, 0.16), MAT.pavingLight);
   deck.position.set(cx, FIELD_BASE - 0.06, cz);
   deck.receiveShadow = true;
   campusRoot.add(deck);
 
-  // 首层立面：南、东、北和西侧朝中庭的一段用窗墙（其余被建筑和退台挡住）
+  // 首层立面：南、东、北和西侧朝中庭的一段用窗墙
   const fh = 3.25, fy = Y0 + 2.75;
   const addFacade = (width, x, z, rotY) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(width, fh), facadeMaterial(width, 1, 'teach'));
     m.position.set(x, fy, z); m.rotation.y = rotY; m.receiveShadow = true; campusRoot.add(m);
   };
-  addFacade(w - 16, cx, pz2 + 0.035, 0);                 // 南立面（朝泰吉路）
-  addFacade(d - 16, px2 + 0.035, cz, Math.PI / 2);       // 东立面（朝东侧绿带）
-  addFacade(w - 14, cx, pz1 - 0.035, Math.PI);           // 北立面
-  addFacade(60, px1 - 0.035, -36, -Math.PI / 2);         // 西立面（朝中央庭院）
+  addFacade(w - 18, cx, pz2 + 0.035, 0);                 // 南立面（朝泰吉路）
+  addFacade(d - 18, px2 + 0.035, cz, Math.PI / 2);       // 东立面（朝东侧绿带）
+  addFacade(w - 16, cx, pz1 - 0.035, Math.PI);           // 北立面
+  addFacade(d - 24, px1 - 0.035, cz, -Math.PI / 2);      // 西立面（朝中央庭院）
 
   // 腰线和顶部压顶
   const beltY = Y0 + PODIUM_H * 0.52;
@@ -955,7 +965,7 @@ function buildFieldPodium() {
   addBox(campusRoot, 0.42, 0.6, d + 0.45, MAT.whiteWarm, px2 + 0.03, parY, cz, true, true);
   addBox(campusRoot, 0.42, 0.6, d + 0.45, MAT.whiteWarm, px1 - 0.03, parY, cz, true, true);
 
-  // 女儿墙上的金属栏杆：能明显读出场地位于“二层平台”
+  // 女儿墙上的金属栏杆
   const railTop = FIELD_BASE + 0.6 + 0.95;
   const addRailRun = (x1, z1, x2, z2) => {
     addRod(campusRoot, new THREE.Vector3(x1, railTop, z1), new THREE.Vector3(x2, railTop, z2), 0.045, MAT.metal, false);
@@ -967,21 +977,21 @@ function buildFieldPodium() {
       addRod(campusRoot, new THREE.Vector3(x, FIELD_BASE + 0.6, z), new THREE.Vector3(x, railTop, z), 0.038, MAT.metal, false);
     }
   };
-  addRailRun(px1 + 0.2, pz2 + 0.05, px2 - 0.2, pz2 + 0.05); // 南
-  addRailRun(px1 + 0.2, pz1 - 0.05, px2 - 0.2, pz1 - 0.05); // 北
-  addRailRun(px2 + 0.05, pz1 + 0.2, px2 + 0.05, pz2 - 0.2); // 东
-  addRailRun(px1 - 0.05, pz1 + 0.2, px1 - 0.05, pz2 - 0.2); // 西
+  addRailRun(px1 + 3, pz2 + 0.05, px2 - 3, pz2 + 0.05); // 南
+  addRailRun(px1 + 3, pz1 - 0.05, px2 - 3, pz1 - 0.05); // 北
+  addRailRun(px2 + 0.05, pz1 + 3, px2 + 0.05, pz2 - 3); // 东
+  addRailRun(px1 - 0.05, pz1 + 3, px1 - 0.05, pz2 - 3); // 西
 
   // 东侧与北侧女儿墙内侧的紫叶花池（呼应效果图外围的紫色花带）
   const plA = std(0x8E6A88, { roughness: 0.95 });
   const plB = std(0xA7829D, { roughness: 0.95 });
-  for (const [px, pz, lw, ld] of [[px2 - 1.25, -36, 1.1, 22], [px2 - 1.25, 28, 1.1, 22], [34, pz1 + 1.25, 26, 1.1]]) {
+  for (const [px, pz, lw, ld] of [[px2 - 1.3, -28, 1.1, 30], [px2 - 1.3, 32, 1.1, 30], [18, pz1 + 1.3, 22, 1.1], [50, pz1 + 1.3, 18, 1.1]]) {
     addBox(campusRoot, lw, 0.56, ld, plA, px, FIELD_BASE + 0.3, pz, true, true);
     addBox(campusRoot, lw - 0.16, 0.08, ld - 0.16, plB, px, FIELD_BASE + 0.61, pz, false, true);
   }
 
-  // 西侧的大台阶：从中央庭院直接走上二层操场
-  const stairW = 12, stairZ = 1.6, steps = 13, rise = PODIUM_H / steps, tread = 0.42;
+  // 中央庭院上操场的宽台阶：从南北院之间的中庭一路走上二层平台
+  const stairW = 13.5, stairZ = -1.0, steps = 10, rise = PODIUM_H / steps, tread = 0.72;
   const stepMat = std(0xEDE7DC, { roughness: 0.9 });
   for (let k = 0; k < steps; k++) {
     const top = FIELD_BASE - (k + 1) * rise;
@@ -989,7 +999,6 @@ function buildFieldPodium() {
     const h = top - Y0;
     if (h > 0.04) addBox(campusRoot, tread + 0.02, h, stairW, stepMat, (x1 + x2) / 2, Y0 + h / 2, stairZ, true, true);
   }
-  // 台阶两侧的金属扶手和立柱
   const stairFootX = px1 - steps * tread;
   for (const zz of [stairZ - stairW / 2 - 0.14, stairZ + stairW / 2 + 0.14]) {
     addRod(campusRoot, new THREE.Vector3(stairFootX, Y0 + 0.95, zz), new THREE.Vector3(px1, FIELD_BASE + 0.95, zz), 0.05, MAT.metal, true);
@@ -998,14 +1007,13 @@ function buildFieldPodium() {
       addRod(campusRoot, new THREE.Vector3(x, y, zz), new THREE.Vector3(x, y + 0.95, zz), 0.04, MAT.metal, true);
     }
   }
-  // 台阶脚下的落脚铺地
-  campusRoot.add(flatRect(stairFootX - 2.2, stairZ - stairW / 2, stairFootX, stairZ + stairW / 2, MAT.pavingWarm, Y0 + 0.035));
+  campusRoot.add(flatRect(stairFootX - 2.0, stairZ - stairW / 2, stairFootX, stairZ + stairW / 2, MAT.pavingWarm, Y0 + 0.035));
 }
 
 function buildField() {
-  const cx = 32, cz = -1;
-  const outer = { w: 62, l: 136 };
-  const inner = { w: 44, l: 118 };
+  const cx = 32, cz = 0;
+  const outer = { w: 68, l: 134 };
+  const inner = { w: 54, l: 106 };
 
   // 跑道（蓝色环形）
   const trackShape = shapeFromXZ(stadiumPointsXZ(cx, cz, outer.w, outer.l));
@@ -1026,26 +1034,22 @@ function buildField() {
   infield.receiveShadow = true;
   campusRoot.add(infield);
 
-  // 跑道分道线（可见细白线）
+  // 跑道分道线
   const laneLineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 });
-  for (const w of [46.3, 50.6, 54.9, 59.2]) {
-    const l = 118 + (w - 44) * (136 - 118) / (62 - 44);
+  for (const w of [56.6, 59.2, 61.8, 64.4]) {
+    const l = inner.l + (w - inner.w) * (outer.l - inner.l) / (outer.w - inner.w);
     const pts = stadiumPointsXZ(cx, cz, w, l).map(([x, z]) => new THREE.Vector3(x, FIELD_BASE + 0.155, z));
     campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), laneLineMat));
   }
-  const outerEdgePts = stadiumPointsXZ(cx, cz, outer.w, outer.l).map(([x, z]) => new THREE.Vector3(x, FIELD_BASE + 0.16, z));
-  campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(outerEdgePts), laneLineMat));
-  const innerEdgePts = stadiumPointsXZ(cx, cz, inner.w, inner.l).map(([x, z]) => new THREE.Vector3(x, FIELD_BASE + 0.16, z));
-  campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(innerEdgePts), laneLineMat));
+  for (const [w, l] of [[outer.w, outer.l], [inner.w, inner.l]]) {
+    const pts = stadiumPointsXZ(cx, cz, w, l).map(([x, z]) => new THREE.Vector3(x, FIELD_BASE + 0.16, z));
+    campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), laneLineMat));
+  }
+  // 东直道起跑线
+  campusRoot.add(flatRect(cx + 27.7, 12.0, cx + 33.2, 12.45, MAT.lineWhite, FIELD_BASE + 0.168));
 
-  // 起点线
-  const startLine = flatRect(cx + 21.4, 18.2, cx + 31.0, 18.65, MAT.lineWhite, FIELD_BASE + 0.168);
-  campusRoot.add(startLine);
-
-  // ---------- 小足球场（内场中部偏北） ----------
-  const fx1 = 15.2, fx2 = 48.8, fz1 = -33.5, fz2 = 13.5;
-  const fw = fx2 - fx1;
-  // 修剪条纹
+  // ---------- 小足球场（内场中部） ----------
+  const fx1 = 13.0, fx2 = 51.0, fz1 = -25.5, fz2 = 25.5;
   let stripe = 0;
   for (let z = fz1; z < fz2; z += 3.0) {
     const zEnd = Math.min(fz2, z + 3.0);
@@ -1054,198 +1058,125 @@ function buildField() {
   }
   const lineY = FIELD_BASE + 0.17;
   const lineW = 0.14;
-  // 边线
   campusRoot.add(flatRect(fx1, fz1, fx2, fz1 + lineW, MAT.lineWhite, lineY));
   campusRoot.add(flatRect(fx1, fz2 - lineW, fx2, fz2, MAT.lineWhite, lineY));
   campusRoot.add(flatRect(fx1, fz1, fx1 + lineW, fz2, MAT.lineWhite, lineY));
   campusRoot.add(flatRect(fx2 - lineW, fz1, fx2, fz2, MAT.lineWhite, lineY));
-  // 中线与中圈
   const midZ = (fz1 + fz2) / 2;
   campusRoot.add(flatRect(fx1, midZ - lineW / 2, fx2, midZ + lineW / 2, MAT.lineWhite, lineY));
   const circlePts = [];
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
-    circlePts.push(new THREE.Vector3((fx1 + fx2) / 2 + Math.cos(a) * 5.2, lineY + 0.005, midZ + Math.sin(a) * 5.2));
+    circlePts.push(new THREE.Vector3((fx1 + fx2) / 2 + Math.cos(a) * 5.0, lineY + 0.005, midZ + Math.sin(a) * 5.0));
   }
   campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circlePts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })));
-  // 禁区
   for (const top of [true, false]) {
     const bz = top ? fz1 : fz2;
     const dir = top ? 1 : -1;
-    const bx1 = 25.5, bx2 = 38.5, bd = 8.0;
+    const bx1 = 25.0, bx2 = 39.0, bd = 7.2;
     const zA = Math.min(bz, bz + dir * bd), zB = Math.max(bz, bz + dir * bd);
     campusRoot.add(flatRect(bx1, zA, bx2, zA + lineW, MAT.lineWhite, lineY));
     campusRoot.add(flatRect(bx1, zB - lineW, bx2, zB, MAT.lineWhite, lineY));
     campusRoot.add(flatRect(bx1, zA, bx1 + lineW, zB, MAT.lineWhite, lineY));
     campusRoot.add(flatRect(bx2 - lineW, zA, bx2, zB, MAT.lineWhite, lineY));
-    // 球门
-    const gz = top ? fz1 + 0.35 : fz2 - 0.35;
-    const postMat = MAT.white;
-    for (const gx of [29.2, 34.8]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.0, 8), postMat);
-      post.position.set(gx, lineY + 1.0, gz); post.castShadow = true; campusRoot.add(post);
+    for (const gx of [29.4, 34.6]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.0, 8), MAT.white);
+      post.position.set(gx, lineY + 1.0, top ? fz1 + 0.3 : fz2 - 0.3); post.castShadow = true; campusRoot.add(post);
     }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 5.6, 8), postMat);
-    bar.rotation.z = Math.PI / 2; bar.position.set(32, lineY + 2.0, gz); bar.castShadow = true; campusRoot.add(bar);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 5.2, 8), MAT.white);
+    bar.rotation.z = Math.PI / 2; bar.position.set(32, lineY + 2.0, top ? fz1 + 0.3 : fz2 - 0.3); bar.castShadow = true; campusRoot.add(bar);
   }
 
-  // ---------- 两片篮球场（内场偏南） ----------
-  const courtMaterial = MAT.court;
-  for (const ccx of [22.2, 41.8]) {
-    const cw = 13.2, cl = 23.0, czc = 31.7;
-    const x1 = ccx - cw / 2, x2 = ccx + cw / 2, z1 = czc - cl / 2, z2 = czc + cl / 2;
-    campusRoot.add(flatRect(x1, z1, x2, z2, courtMaterial, FIELD_BASE + 0.162));
-    const cy = FIELD_BASE + 0.174;
-    campusRoot.add(flatRect(x1, z1, x2, z1 + lineW, MAT.lineWhite, cy));
-    campusRoot.add(flatRect(x1, z2 - lineW, x2, z2, MAT.lineWhite, cy));
-    campusRoot.add(flatRect(x1, z1, x1 + lineW, z2, MAT.lineWhite, cy));
-    campusRoot.add(flatRect(x2 - lineW, z1, x2, z2, MAT.lineWhite, cy));
-    campusRoot.add(flatRect(x1, czc - lineW / 2, x2, czc + lineW / 2, MAT.lineWhite, cy));
-    // 中圈 + 罚球圈（简化）
-    for (const [r, zz] of [[1.8, czc], [1.8, z1 + 5.6], [1.8, z2 - 5.6]]) {
-      const pts = [];
-      for (let i = 0; i < 32; i++) {
-        const a = (i / 32) * Math.PI * 2;
-        pts.push(new THREE.Vector3(ccx + Math.cos(a) * r, cy + 0.005, zz + Math.sin(a) * r));
-      }
-      campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 })));
+  // ---------- 南 D 区：一整片蓝灰色篮球场（实拍卫星图是一整块，不是两片分开的小场） ----------
+  const apronMat = std(0xB9C4D2, { roughness: 0.94 });
+  const courtBlue = std(0x6F95D4, { roughness: 0.94 });
+  campusRoot.add(flatRect(15.2, 28.2, 48.8, 46.6, apronMat, FIELD_BASE + 0.158));
+  campusRoot.add(flatRect(18.0, 30.4, 46.0, 44.4, courtBlue, FIELD_BASE + 0.164));
+  const cy = FIELD_BASE + 0.176;
+  const ccx = 32, ccz = 37.4;
+  for (const [a, b, c, d] of [[18, 30.4, 46, 30.54], [18, 44.26, 46, 44.4], [18, 30.4, 18.14, 44.4], [45.86, 30.4, 46, 44.4]]) {
+    campusRoot.add(flatRect(a, b, c, d, MAT.lineWhite, cy));
+  }
+  campusRoot.add(flatRect(31.93, 30.4, 32.07, 44.4, MAT.lineWhite, cy));
+  for (const [rx, rz, r] of [[32, 37.4, 1.9], [23.3, 37.4, 1.8], [40.7, 37.4, 1.8]]) {
+    const pts = [];
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      pts.push(new THREE.Vector3(rx + Math.cos(a) * r, cy + 0.005, rz + Math.sin(a) * r));
     }
-    // 篮板 + 篮筐
-    for (const end of [-1, 1]) {
-      const hz = end < 0 ? z1 + 1.0 : z2 - 1.0;
-      const board = addBox(campusRoot, 2.1, 1.15, 0.08, MAT.white, ccx, cy + 2.55, hz + end * 0.35, true, true);
-      board.rotation.x = 0;
-      // 篮筐
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 18), std(0xE76437, { roughness: 0.5 }));
-      rim.rotation.x = Math.PI / 2; rim.position.set(ccx, cy + 2.25, hz - end * 0.08); campusRoot.add(rim);
-      // 篮架
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), MAT.metal);
-      post.position.set(ccx, cy + 1.35, hz + end * 0.7); post.castShadow = true; campusRoot.add(post);
-      addBox(campusRoot, 0.12, 0.12, 0.85, MAT.metal, ccx, cy + 2.6, hz + end * 0.42, true, true);
-    }
+    campusRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 })));
+  }
+  for (const end of [-1, 1]) {
+    const hx = ccx + end * 14.3;
+    addBox(campusRoot, 0.09, 1.15, 1.9, MAT.white, hx, cy + 2.55, ccz, true, true);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 18), std(0xE76437, { roughness: 0.5 }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(hx - end * 0.42, cy + 2.25, ccz); campusRoot.add(rim);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), MAT.metal);
+    post.position.set(hx + end * 0.75, cy + 1.35, ccz); post.castShadow = true; campusRoot.add(post);
+    addBox(campusRoot, 0.85, 0.12, 0.12, MAT.metal, hx + end * 0.4, cy + 2.6, ccz, true, true);
   }
 
-  // ---------- 北端：白鹭湾操场标志性的弧形阶梯看台 ----------
-  // 依据小学部官方效果图 + 卫星影像：不是封闭顶棚，而是嵌在跑道北弯内侧的
-  // 多级白色弧形阶梯坐阶，外缘带弧形矮墙和一圈紫叶花池。
-  const stand = new THREE.Group();
-  campusRoot.add(stand);
-  const sc = { x: 32, z: -38.0 }; // 与跑道内圈北弯同心
-  const a0 = THREE.MathUtils.degToRad(198);
-  const a1 = THREE.MathUtils.degToRad(342);
-  const standMatA = std(0xF5F1E8, { roughness: 0.88 });
-  const standMatB = std(0xEDE8DD, { roughness: 0.9 });
-  const standWood = std(0xD2A777, { roughness: 0.84 });
-  const standBaseY = FIELD_BASE + 0.165;
-  const standR0 = 12.8, standTread = 1.1, standRise = 0.42, standCount = 5;
-  for (let i = 0; i < standCount; i++) {
-    const r = standR0 + i * standTread;
-    const h = (i + 1) * standRise;
-    addAnnularSector(stand, sc.x, sc.z, r, r + standTread, a0, a1, h, i % 2 ? standMatB : standMatA, standBaseY, 44);
-    // 每一级踏面上的暖木色坐凳条
-    addAnnularSector(stand, sc.x, sc.z, r + 0.14, r + 0.62, a0 + 0.025, a1 - 0.025, 0.045, standWood, standBaseY + h, 40);
+  // ---------- 北 D 区：白色弧形下沉小院 + 两片玻璃采光顶（按 2025 官方效果图与卫星影像） ----------
+  const northD = new THREE.Group();
+  campusRoot.add(northD);
+  const nBase = FIELD_BASE + 0.165;
+  // 下沉小院铺地
+  const pitFloor = new THREE.Mesh(new THREE.CircleGeometry(5.4, 36), std(0xD9CDB9, { roughness: 0.95 }));
+  pitFloor.rotation.x = -Math.PI / 2; pitFloor.position.set(32, nBase + 0.012, -42.0); pitFloor.receiveShadow = true; northD.add(pitFloor);
+  // 三级弧形坐阶（开口朝南，面向足球场）
+  const deg = THREE.MathUtils.degToRad;
+  const tierA = std(0xF4F0E7, { roughness: 0.9 });
+  const tierB = std(0xE8E1D4, { roughness: 0.9 });
+  const tierWood = std(0xD2A777, { roughness: 0.84 });
+  for (let i = 0; i < 3; i++) {
+    const r0 = 5.3 + i * 0.72, r1 = r0 + 0.72, h = 0.34 * (i + 1);
+    addAnnularSector(northD, 32, -42.6, r0, r1, deg(198), deg(342), h, i % 2 ? tierB : tierA, nBase - 0.02, 36);
+    addAnnularSector(northD, 32, -42.6, r0 + 0.12, r0 + 0.52, deg(202), deg(338), 0.05, tierWood, nBase - 0.02 + h, 32, false, true);
   }
-  // 看台外缘弧形靠背矮墙 + 紫叶花池（效果图里跑道外圈的一抹紫）
-  const standRTop = standR0 + standCount * standTread;
-  addAnnularSector(stand, sc.x, sc.z, standRTop, standRTop + 0.42, a0, a1, 2.55, standMatA, standBaseY, 46);
-  addAnnularSector(stand, sc.x, sc.z, standRTop + 0.42, standRTop + 1.04, a0 + 0.02, a1 - 0.02, 0.34, std(0x8E6A88, { roughness: 0.95 }), standBaseY, 44, false, true);
-  addAnnularSector(stand, sc.x, sc.z, standRTop + 0.47, standRTop + 0.99, a0 + 0.03, a1 - 0.03, 0.08, std(0xA7829D, { roughness: 0.95 }), standBaseY + 0.32, 44, false, true);
-  // 三道径向金属扶手，顺着阶梯的坡度向上
-  for (const deg of [228, 270, 312]) {
-    const a = THREE.MathUtils.degToRad(deg);
-    const ex = Math.cos(a), ez = Math.sin(a);
-    const rIn = standR0 + 0.15, rOut = standR0 + (standCount - 1) * standTread + 0.58;
-    const hIn = standRise, hOut = standCount * standRise;
-    const railBase = standBaseY;
-    for (const lift of [0.95, 0.5]) {
-      addRod(stand,
-        new THREE.Vector3(sc.x + ex * rIn, railBase + hIn + lift, sc.z + ez * rIn),
-        new THREE.Vector3(sc.x + ex * rOut, railBase + hOut + lift, sc.z + ez * rOut),
-        0.045, MAT.metal);
-    }
-    for (let k = 0; k < 5; k++) {
-      const r = rIn + (rOut - rIn) * k / 4;
-      const h = hIn + (hOut - hIn) * k / 4;
-      addRod(stand,
-        new THREE.Vector3(sc.x + ex * r, railBase + h, sc.z + ez * r),
-        new THREE.Vector3(sc.x + ex * r, railBase + h + 0.95, sc.z + ez * r),
-        0.04, MAT.metal);
-    }
+  // 外圈白色弧形雨棚/矮墙：从顶上看就是卫星图里的白色月牙
+  addAnnularSector(northD, 32, -42.6, 7.9, 9.15, deg(192), deg(348), 0.34, MAT.white, nBase + 2.35, 44);
+  addAnnularSector(northD, 32, -42.6, 8.25, 9.05, deg(198), deg(342), 0.05, MAT.whiteWarm, nBase + 2.69, 40, false, true);
+  for (const d of [206, 237, 270, 303, 334]) {
+    const a = deg(d), rr = 8.35;
+    addRod(northD, new THREE.Vector3(32 + Math.cos(a) * rr, nBase, -42.6 + Math.sin(a) * rr), new THREE.Vector3(32 + Math.cos(a) * rr, nBase + 2.35, -42.6 + Math.sin(a) * rr), 0.07, MAT.white);
   }
-
-  // ---------- 西侧：教学楼与跑道之间的阶梯退台看台 ----------
-  // 官方效果图里，足球场西侧是层层跌落的混凝土阶梯看台，中间穿插宽楼梯；
-  // 卫星图上正好落在南院东侧教学楼与跑道西直道之间。
-  const westTerrace = new THREE.Group();
-  campusRoot.add(westTerrace);
-  const terraceA = std(0xF3EEE4, { roughness: 0.88 });
-  const terraceB = std(0xE7E1D5, { roughness: 0.9 });
-  const terraceWood = std(0xD2A777, { roughness: 0.84 });
-  const terraceGreen = std(0x7F9E69, { roughness: 0.97 });
-  const tBottomX = -2.95, tStepDepth = 1.32, tRise = 0.42, tCount = 4;
-  const tDeckH = tCount * tRise + 0.26; // 1.94m
-  const tTopX = tBottomX - tCount * tStepDepth; // -8.23
-  const tBaseY = FIELD_BASE + 0.03;
-  const buildTerraceBank = (z0, z1) => {
-    const len = z1 - z0, zc = (z0 + z1) / 2;
-    for (let i = 0; i < tCount; i++) {
-      const x2 = tBottomX - i * tStepDepth;
-      const x1 = x2 - tStepDepth;
-      const h = (i + 1) * tRise;
-      addBox(westTerrace, tStepDepth, h, len, i % 2 ? terraceB : terraceA, (x1 + x2) / 2, tBaseY + h / 2, zc, true, true);
-      addBox(westTerrace, 0.52, 0.055, len - 0.7, terraceWood, x2 - 0.42, tBaseY + h + 0.028, zc, true, true);
-    }
-    // 顶部观景平台与靠墙绿篱花池（贴着南院东侧教学楼）
-    addBox(westTerrace, tTopX - (-10.9), tDeckH, len, terraceA, (tTopX - 10.9) / 2, tBaseY + tDeckH / 2, zc, true, true);
-    addBox(westTerrace, 0.55, 0.3, len - 1.0, terraceGreen, -10.42, tBaseY + tDeckH + 0.15, zc, false, true);
-  };
-  buildTerraceBank(10.5, 21.8);
-  buildTerraceBank(26.2, 41.0);
-  // 中间 4.4m 宽的大台阶（8 级），把两段看台串起来
-  const stairN = 8, stairZ0 = 21.8, stairZ1 = 26.2, stairZC = 24.0;
-  const stairTread = (tBottomX - tTopX) / stairN;
-  for (let j = 0; j < stairN; j++) {
-    const x2 = tBottomX - j * stairTread;
-    const x1 = x2 - stairTread;
-    const h = (j + 1) * (tDeckH / stairN);
-    addBox(westTerrace, stairTread, h, stairZ1 - stairZ0, j % 2 ? terraceB : terraceA, (x1 + x2) / 2, tBaseY + h / 2, stairZC, true, true);
+  for (const d of [210, 250, 290, 330]) {
+    const a = deg(d), rr = 8.9;
+    addRod(northD, new THREE.Vector3(32 + Math.cos(a) * rr, nBase + 0.95, -42.6 + Math.sin(a) * rr), new THREE.Vector3(32 + Math.cos(a) * rr, nBase + 1.85, -42.6 + Math.sin(a) * rr), 0.035, MAT.metal, false);
   }
-  // 大台阶两侧的金属扶手与立柱
-  for (const zz of [stairZ0 + 0.22, stairZ1 - 0.22]) {
-    for (const lift of [0.94, 0.5]) {
-      addRod(westTerrace,
-        new THREE.Vector3(tBottomX, tBaseY + lift, zz),
-        new THREE.Vector3(tTopX, tBaseY + tDeckH + lift, zz), 0.045, MAT.metal);
-    }
-    for (const k of [0, 0.5, 1]) {
-      const x = tBottomX + (tTopX - tBottomX) * k;
-      const h = tDeckH * k;
-      addRod(westTerrace, new THREE.Vector3(x, tBaseY + h, zz), new THREE.Vector3(x, tBaseY + h + 0.94, zz), 0.04, MAT.metal);
-    }
+  const dTree = makeTree(0.62, 3, false);
+  dTree.position.set(32, nBase + 0.02, -40.6); northD.add(dTree);
+  // 两片淡蓝色玻璃采光顶
+  for (const sx of [19.4, 44.6]) {
+    addBox(northD, 10.6, 0.42, 6.2, MAT.whiteWarm, sx, FIELD_BASE + 0.26, -33.2, true, true);
+    addBox(northD, 9.7, 0.2, 5.3, GLASS_MAT_LIGHT, sx, FIELD_BASE + 0.51, -33.2, false, true);
+    for (let k = -1; k <= 1; k++) addBox(northD, 0.14, 0.16, 5.4, MAT.white, sx + k * 2.4, FIELD_BASE + 0.6, -33.2, false, true);
+    addBox(northD, 9.8, 0.14, 0.14, MAT.white, sx, FIELD_BASE + 0.6, -33.2, false, true);
   }
+  northD.traverse(m => { if (m.isMesh) m.userData.infoKey = 'field'; });
 }
 
 function buildCampusTrees() {
   // 校内庭院与边界树（不包含屋顶树）
   const sites = [
-    // 西入口广场
-    [-66.5, -23.5, 1.05], [-62, -8.5, 0.95], [-57.5, -21.5, 0.9],
-    // 中央庭院
-    [-47, -24, 1.0], [-37, -22, 0.9], [-46.5, -8.5, 0.95], [-34, -9, 0.9],
-    // 北院中庭
-    [-35, -48, 0.85], [-29.5, -35, 0.95],
-    // 南院中庭
-    [-46.5, 13.5, 0.95], [-28, 14, 0.85], [-45.5, 37, 0.9], [-28.5, 38.5, 0.95],
+    // 西入口广场与中央林荫步道
+    [-66.5, -21.5, 1.0], [-62, -8.5, 0.9], [-59.5, 4.5, 0.92], [-66.5, 2.0, 0.86],
+    // 中央庭院（南北 C 字楼之间，粉花树集中在这里）
+    [-48.5, -5.5, 0.95], [-27.0, -7.5, 0.92], [-25.0, 4.5, 0.88],
+    // 北院 C 字内院
+    [-44.5, -45.5, 0.88], [-27.5, -48.5, 0.92], [-35.5, -33.0, 0.82],
+    // 南院 C 字内院
+    [-46.0, 33.5, 0.95], [-31.0, 28.5, 0.85], [-28.5, 44.5, 0.92], [-44.5, 48.5, 0.86],
     // 校门广场
-    [-16, 64, 0.9], [9, 68.5, 0.95], [-15, 71.5, 0.85],
-    // 东侧绿带
-    [67.2, -40, 0.9], [67.5, -16, 0.85], [67.4, 8, 0.9], [67.3, 32, 0.88], [67.4, 55, 0.9],
-    // 东北角
-    [46, -70.5, 0.85], [58, -70, 0.8],
+    [-16, 65.5, 0.9], [9.5, 68.5, 0.95], [-17, 72.0, 0.85],
+    // 东侧绿带（平台外侧）
+    [70.4, -42, 0.86], [70.5, -12, 0.82], [70.4, 22, 0.86], [70.4, 48, 0.84],
+    // 北侧绿化带
+    [-58, -73.6, 0.86], [-40, -73.6, 0.82], [-10, -73.8, 0.85], [14, -73.5, 0.8], [34, -73.6, 0.82], [54, -73.4, 0.85],
     // 西侧沿街
-    [-68.8, 32, 0.95], [-68.5, 50, 0.9], [-68.7, 66, 0.88],
+    [-73.2, 28, 0.9], [-73.1, 46, 0.88], [-73.2, 64, 0.84],
     // 南沿街内侧
-    [-46, 71.3, 0.85], [-35, 71.3, 0.85], [30, 71.0, 0.88]
+    [-48, 73.3, 0.82], [-33, 73.3, 0.84], [52, 72.6, 0.82]
   ];
   sites.forEach(([x, z, s], i) => {
     const t = makeTree(s, i, false);
@@ -1253,7 +1184,6 @@ function buildCampusTrees() {
     campusRoot.add(t);
   });
 }
-
 
 /* ============================================================
    6b. 东侧中学部（在建 · 方案预览）
@@ -1267,131 +1197,305 @@ function buildMiddleSchool() {
   middleRoot.position.y = Y0;
   scene.add(middleRoot);
 
-  const x1 = 95.5, z1 = -78, x2 = 435, z2 = 72;
-  // 台地
-  const slab = new THREE.Mesh(roundedSlabGeo(340, 150, 10, 0.9), std(0xE6E0D5, { roughness: 0.98 }));
-  slab.position.set(265.5, -0.45, -3); slab.receiveShadow = true; slab.castShadow = true; middleRoot.add(slab);
-  middleRoot.add(flatRect(x1 + 2, z1 + 2, x2 - 2, z2 - 2, MAT.paving, 0.02));
-  // 西入口广场
-  middleRoot.add(flatRect(96.5, -26, 112, 26, MAT.pavingWarm, 0.035));
-  // 东侧与北侧绿化带
-  middleRoot.add(flatRect(424.5, -73, 434, 71, MAT.lawn, 0.035));
-  middleRoot.add(flatRect(100, -77.2, 430, -73.2, MAT.lawn, 0.035));
-  // 中央草坪（教学组团之间的绿色心脏）
-  middleRoot.add(flatRect(157, -25, 331, 30, MAT.lawn, 0.042));
-  // 从入口通向中央草坪与跑道的步道
-  middleRoot.add(flatRect(111.5, -2.4, 333, 2.4, MAT.pavingLight, 0.06));
-  middleRoot.add(flatRect(155, -19, 159, 23, MAT.pavingLight, 0.06));
-  // 中央圆形广场
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(12.5, 48), std(0xEFE9DD, { roughness: 0.96 }));
-  plaza.rotation.x = -Math.PI / 2; plaza.position.set(262, 0.07, 3); plaza.receiveShadow = true; middleRoot.add(plaza);
-  const plazaRing = new THREE.Mesh(new THREE.RingGeometry(9.6, 10.3, 48), std(0xC9A078, { roughness: 0.9 }));
-  plazaRing.rotation.x = -Math.PI / 2; plazaRing.position.set(262, 0.085, 3); middleRoot.add(plazaRing);
+  // 用地条件（锐理 2024-02）：地块一 308.43m（东西）× 274.32m（南北），小学正东隔 20m 规划路
+  const X1 = 94.0, X2 = 402.4, Z1 = -197.0, Z2 = 73.3;
+  const PW = X2 - X1, PD = Z2 - Z1, PCX = (X1 + X2) / 2, PCZ = (Z1 + Z2) / 2;
 
-  // ---------- 中学部大操场：蓝色环形跑道 + 足球场 + 两端橙红球场 ----------
-  const tc = { x: 378, z: -2 }, outer = { w: 90, l: 146 }, inner = { w: 64, l: 116 };
+  // 台地与基础铺装
+  const slab = new THREE.Mesh(roundedSlabGeo(PW, PD, 12, 0.9), std(0xE6E0D5, { roughness: 0.98 }));
+  slab.position.set(PCX, -0.45, PCZ); slab.receiveShadow = true; slab.castShadow = true; middleRoot.add(slab);
+  middleRoot.add(flatRect(X1 + 1.2, Z1 + 1.2, X2 - 1.2, Z2 - 1.2, MAT.paving, 0.02));
+
+  // 周边绿化与铺装
+  middleRoot.add(flatRect(X1 + 2, -196.2, X2 - 2, -192.0, MAT.lawn, 0.03));
+  middleRoot.add(flatRect(156, 46, 206, 72.0, MAT.pavingWarm, 0.035));       // 南入口广场
+  middleRoot.add(flatRect(96.5, -196, 108.5, 72, MAT.sidewalk, 0.03));        // 西侧沿规划路绿带/人行带
+  // 中央绿色客厅（教学组团与西侧文体建筑之间）
+  middleRoot.add(flatRect(154, -124, 202, -2, MAT.lawn, 0.045));
+  middleRoot.add(flatRect(174, -124, 180, -2, MAT.pavingLight, 0.055));
+  const parkPlaza = new THREE.Mesh(new THREE.CircleGeometry(11.5, 40), MAT.pavingLight);
+  parkPlaza.rotation.x = -Math.PI / 2; parkPlaza.position.set(178, 0.06, -60); parkPlaza.receiveShadow = true; middleRoot.add(parkPlaza);
+  const parkRing = new THREE.Mesh(new THREE.RingGeometry(8.8, 9.5, 40), std(0xC9A078, { roughness: 0.9 }));
+  parkRing.rotation.x = -Math.PI / 2; parkRing.position.set(178, 0.072, -60); middleRoot.add(parkRing);
+  // 教学组团之间的三处东西向内院
+  for (const zc of [-80, -36, 8]) {
+    middleRoot.add(flatRect(204, zc - 4.5, 300, zc + 4.5, MAT.paving, 0.035));
+    middleRoot.add(flatRect(204, zc - 1.8, 300, zc + 1.8, MAT.lawn, 0.042));
+  }
+
+  // ---------- 东侧 400m 标准跑道 + 完整足球场（不再放 D 区橙红小场） ----------
+  const tc = { x: 354, z: -27 }, outer = { w: 88, l: 176 }, inner = { w: 68, l: 136 };
   const trackShape = shapeFromXZ(stadiumPointsXZ(tc.x, tc.z, outer.w, outer.l));
   trackShape.holes.push(pathFromXZ(stadiumPointsXZ(tc.x, tc.z, inner.w, inner.l)));
-  const trackGeo = new THREE.ExtrudeGeometry(trackShape, { depth: 0.12, bevelEnabled: false, curveSegments: 8 });
+  const trackGeo = new THREE.ExtrudeGeometry(trackShape, { depth: 0.13, bevelEnabled: false, curveSegments: 8 });
   trackGeo.rotateX(-Math.PI / 2);
-  const track = new THREE.Mesh(trackGeo, MAT.track); track.position.y = 0.04; track.receiveShadow = true; middleRoot.add(track);
-  const inGeo = new THREE.ExtrudeGeometry(shapeFromXZ(stadiumPointsXZ(tc.x, tc.z, inner.w - 0.2, inner.l - 0.2)), { depth: 0.08, bevelEnabled: false, curveSegments: 8 });
+  const track = new THREE.Mesh(trackGeo, MAT.track); track.position.y = 0.05; track.receiveShadow = true; middleRoot.add(track);
+  const inGeo = new THREE.ExtrudeGeometry(shapeFromXZ(stadiumPointsXZ(tc.x, tc.z, inner.w - 0.2, inner.l - 0.2)), { depth: 0.09, bevelEnabled: false, curveSegments: 8 });
   inGeo.rotateX(-Math.PI / 2);
-  const infield = new THREE.Mesh(inGeo, MAT.field); infield.position.y = 0.08; infield.receiveShadow = true; middleRoot.add(infield);
+  const infield = new THREE.Mesh(inGeo, MAT.field); infield.position.y = 0.09; infield.receiveShadow = true; middleRoot.add(infield);
   // 分道线
-  const laneMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 });
-  for (const w of [68.6, 73.2, 77.8, 82.4, 86.8]) {
-    const l = 116 + (w - 64) * (146 - 116) / (90 - 64);
-    const pts = stadiumPointsXZ(tc.x, tc.z, w, l).map(([x, z]) => new THREE.Vector3(x, 0.17, z));
+  const laneMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.64 });
+  for (const w of [70.8, 73.6, 76.4, 79.2, 82.0, 84.8]) {
+    const l = inner.l + (w - inner.w) * (outer.l - inner.l) / (outer.w - inner.w);
+    const pts = stadiumPointsXZ(tc.x, tc.z, w, l).map(([x, z]) => new THREE.Vector3(x, 0.19, z));
     middleRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), laneMat));
   }
   for (const [w, l] of [[outer.w, outer.l], [inner.w, inner.l]]) {
-    const pts = stadiumPointsXZ(tc.x, tc.z, w, l).map(([x, z]) => new THREE.Vector3(x, 0.172, z));
+    const pts = stadiumPointsXZ(tc.x, tc.z, w, l).map(([x, z]) => new THREE.Vector3(x, 0.192, z));
     middleRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), laneMat));
   }
-  // 起跑线
-  middleRoot.add(flatRect(tc.x - 18.5, tc.z + 34.0, tc.x - 10.5, tc.z + 34.4, MAT.lineWhite, 0.18, false));
-  // 内场足球场
-  const fx1 = 348, fx2 = 408, fz1 = -50, fz2 = 46, fw = fx2 - fx1;
+  // 西直道起跑线
+  middleRoot.add(flatRect(tc.x - 42.6, -8.0, tc.x - 37.2, -7.55, MAT.lineWhite, 0.195, false));
+
+  // 内场完整 11 人制足球场（约 100 × 62m）
+  const fx1 = 323, fx2 = 385, fz1 = -78, fz2 = 22;
   let st = 0;
   for (let z = fz1; z < fz2; z += 3.2) {
     const ze = Math.min(fz2, z + 3.2);
-    middleRoot.add(flatRect(fx1, z, fx2, ze, st % 2 ? MAT.fieldDark : MAT.fieldLight, 0.165));
+    middleRoot.add(flatRect(fx1, z, fx2, ze, st % 2 ? MAT.fieldDark : MAT.fieldLight, 0.18));
     st++;
   }
-  const ly = 0.178, lw = 0.16;
+  const ly = 0.193, lw = 0.16;
   for (const [a, b, c, d] of [[fx1, fz1, fx2, fz1 + lw], [fx1, fz2 - lw, fx2, fz2], [fx1, fz1, fx1 + lw, fz2], [fx2 - lw, fz1, fx2, fz2], [fx1, (fz1 + fz2) / 2 - lw / 2, fx2, (fz1 + fz2) / 2 + lw / 2]]) {
     middleRoot.add(flatRect(a, b, c, d, MAT.lineWhite, ly));
   }
-  const midZ = (fz1 + fz2) / 2, circPts = [];
-  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; circPts.push(new THREE.Vector3(tc.x + Math.cos(a) * 6.0, ly + 0.005, midZ + Math.sin(a) * 6.0)); }
+  const midZ = (fz1 + fz2) / 2;
+  const circPts = [];
+  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; circPts.push(new THREE.Vector3(tc.x + Math.cos(a) * 6.6, ly + 0.005, midZ + Math.sin(a) * 6.6)); }
   middleRoot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circPts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })));
   for (const top of [true, false]) {
-    const bz = top ? fz1 : fz2, dir = top ? 1 : -1, bx1 = 364, bx2 = 392, bd = 9.5;
+    const bz = top ? fz1 : fz2, dir = top ? 1 : -1, bx1 = 338, bx2 = 370, bd = 10.5;
     const zA = Math.min(bz, bz + dir * bd), zB = Math.max(bz, bz + dir * bd);
     for (const [a, b, c, d] of [[bx1, zA, bx2, zA + lw], [bx1, zB - lw, bx2, zB], [bx1, zA, bx1 + lw, zB], [bx2 - lw, zA, bx2, zB]]) middleRoot.add(flatRect(a, b, c, d, MAT.lineWhite, ly));
-    const gz = top ? fz1 + 0.4 : fz2 - 0.4;
-    for (const gx of [373.2, 382.8]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.1, 8), MAT.white); post.position.set(gx, ly + 1.05, gz); post.castShadow = true; middleRoot.add(post); }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 9.6, 8), MAT.white); bar.rotation.z = Math.PI / 2; bar.position.set(tc.x, ly + 2.1, gz); bar.castShadow = true; middleRoot.add(bar);
+    const gz = top ? fz1 + 0.35 : fz2 - 0.35;
+    for (const gx of [350.2, 357.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.3, 8), MAT.white);
+      post.position.set(gx, ly + 1.15, gz); post.castShadow = true; middleRoot.add(post);
+    }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 7.8, 8), MAT.white);
+    bar.rotation.z = Math.PI / 2; bar.position.set(tc.x, ly + 2.3, gz); bar.castShadow = true; middleRoot.add(bar);
+    // 球网（简化的斜背网面）
+    for (let k = 0; k < 6; k++) {
+      const gx = 350.4 + k * 1.44;
+      const rod = addRod(middleRoot, new THREE.Vector3(gx, ly, gz + dir * 1.5), new THREE.Vector3(gx, ly + 2.2, gz), 0.025, MAT.metalLight, false);
+    }
   }
-  // 两个 D 区的橙红色小篮球场
-  const courtMat = std(0xC56A4E, { roughness: 0.92 });
-  for (const czc of [-55.0, 51.0]) {
-    const cx1 = 367, cx2 = 389, cz1 = czc - 5.2, cz2 = czc + 5.2;
-    middleRoot.add(flatRect(cx1, cz1, cx2, cz2, courtMat, 0.168));
-    for (const [a, b, c, d] of [[cx1, cz1, cx2, cz1 + 0.14], [cx1, cz2 - 0.14, cx2, cz2], [cx1, cz1, cx1 + 0.14, cz2], [cx2 - 0.14, cz1, cx2, cz2], [cx1, czc - 0.07, cx2, czc + 0.07]]) middleRoot.add(flatRect(a, b, c, d, MAT.lineWhite, 0.18));
-  }
-  // 跑道西侧直道外的四级小型看台（面向操场）
+
+  // 跑道西侧直道外的低矮阶梯看台（衔接教学组团与操场）
   const bleA = std(0xF3EEE4, { roughness: 0.9 }), bleB = std(0xE6DFD2, { roughness: 0.9 }), bleWood = std(0xD2A777, { roughness: 0.84 });
   for (let i = 0; i < 4; i++) {
-    const rx2 = 332.2 - i * 2.15, rx1 = rx2 - 2.15, h = (i + 1) * 0.46;
-    addBox(middleRoot, 2.15, h, 46, i % 2 ? bleB : bleA, (rx1 + rx2) / 2, h / 2 + 0.02, 0, true, true);
-    addBox(middleRoot, 0.56, 0.06, 44.6, bleWood, rx2 - 0.46, h + 0.05, 0, true, true);
+    const rx2 = 309.0 - i * 1.45, rx1 = rx2 - 1.45, h = (i + 1) * 0.44;
+    addBox(middleRoot, 1.45, h, 42, i % 2 ? bleB : bleA, (rx1 + rx2) / 2, h / 2 + 0.04, -38, true, true);
+    addBox(middleRoot, 0.52, 0.06, 40.6, bleWood, rx2 - 0.38, h + 0.07, -38, true, true);
   }
 
-  // ---------- 教学组团：面向操场层层退台的白色 + 陶土色体量 ----------
+  // ---------- 教学组团：4 条东西向平行阶梯退台“长条”，自西向东由 7F 降到 3F，面向操场 ----------
   const midWing = (o) => {
-    const g = wing(Object.assign({ key: 'middle', overhang: 1.28, roofOverhang: 2.35 }, o));
-    middleRoot.add(g); tagPickable(g, 'middle'); return g;
+    const g = wing(Object.assign({ key: 'middleTeach', overhang: 1.05, roofOverhang: 1.65, floorH: 3.42 }, o));
+    middleRoot.add(g); tagPickable(g, o.key || 'middleTeach'); return g;
   };
-  // 北排：从西侧 8 层塔楼向东逐级降到 2 层屋顶花园
-  midWing({ x1: 104, z1: -72, x2: 128, z2: -44, floors: 8, floorH: 3.4, roofGarden: true, overhang: 1.1, roofOverhang: 1.9 });
-  midWing({ x1: 132, z1: -70, x2: 164, z2: -26, floors: 5, roofGarden: true });
-  midWing({ x1: 166, z1: -68, x2: 198, z2: -26, floors: 4, roofGarden: true });
-  midWing({ x1: 200, z1: -66, x2: 232, z2: -28, floors: 3, roofGarden: true });
-  midWing({ x1: 234, z1: -62, x2: 292, z2: -34, floors: 2, floorH: 4.1, roofGarden: true, addRoofTrees: true });
-  // 南排：同样向东降低，最东侧接体育馆
-  midWing({ x1: 104, z1: 44, x2: 128, z2: 72, floors: 7, floorH: 3.4, roofGarden: true, overhang: 1.1, roofOverhang: 1.9 });
-  midWing({ x1: 132, z1: 28, x2: 164, z2: 68, floors: 4, roofGarden: true });
-  midWing({ x1: 166, z1: 30, x2: 198, z2: 66, floors: 3, roofGarden: true });
-  midWing({ x1: 200, z1: 34, x2: 234, z2: 64, floors: 2, floorH: 4.0, roofGarden: true, addRoofTrees: true });
-  // 中部共享学习中心 + 图书馆/学习 commons
-  midWing({ x1: 106, z1: -12, x2: 156, z2: 14, floors: 3, floorH: 3.8, roofGarden: true });
-  midWing({ x1: 160, z1: -8, x2: 214, z2: 10, floors: 2, floorH: 4.2, roofGarden: true, addRoofTrees: true });
-  // 体育馆 / 报告厅
-  const gym = midWing({ x1: 250, z1: 34, x2: 316, z2: 68, floors: 2, floorH: 6.4, roofGarden: false, overhang: 1.0, roofOverhang: 1.7, roofDeckMat: MAT.roofDeck });
-  for (let k = 0; k < 11; k++) addBox(middleRoot, 0.42, 0.95, 29.5, MAT.white, 256 + k * 5.35, 14.1, 51, true, true);
-  addBox(middleRoot, 4.8, 0.36, 22, MAT.white, 247.5, 6.2, 51, true, true); // 体育馆西入口雨棚
-  for (const zz of [41, 61]) addBox(middleRoot, 0.55, 6.0, 0.55, MAT.white, 247.1, 3.1, zz, true, true);
-  // 二、三层遮阳/连廊：共享中心与图书馆之间的玻璃连桥
-  const mBridge = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.2, 7.6), GLASS_MAT_LIGHT);
-  mBridge.position.set(158, 5.8, 1); mBridge.renderOrder = 11; middleRoot.add(mBridge);
-  addBox(middleRoot, 5.2, 0.32, 8.0, MAT.white, 158, 7.55, 1, true, true);
-  addBox(middleRoot, 5.2, 0.3, 8.0, MAT.white, 158, 4.15, 1, true, true);
-  // 共享中心南北两侧的二层连廊（伸向北排、南排）
-  for (const [zc, len] of [[-22, 20], [21, 18]]) {
-    addBox(middleRoot, 4.2, 0.36, len, MAT.white, 138, 8.25, zc, true, true);
-    const gb = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.9, len - 0.6), GLASS_MAT_LIGHT);
-    gb.position.set(138, 6.7, zc); gb.renderOrder = 11; middleRoot.add(gb);
-    for (const s of [-1, 1]) addBox(middleRoot, 0.34, 4.2, 0.34, MAT.white, 139.6, 4.1, zc + s * (len / 2 - 0.4), true, true);
+  const barZ = [-102, -58, -14, 30];
+  const segs = [
+    { x1: 204, x2: 232, floors: 7 },
+    { x1: 232, x2: 258, floors: 5 },
+    { x1: 258, x2: 280, floors: 4 },
+    { x1: 280, x2: 300, floors: 3, floorH: 3.7 }
+  ];
+  barZ.forEach((zc, bi) => {
+    const z1 = zc - 12, z2 = zc + 12;
+    segs.forEach((sg, si) => {
+      midWing({
+        x1: sg.x1, z1, x2: sg.x2, z2, floors: sg.floors, floorH: sg.floorH || 3.42,
+        roofGarden: true, addRoofTrees: si >= 2 ? true : false, style: 'teach',
+        overhang: 1.0, roofOverhang: 1.55
+      });
+    });
+    // 西端高处的白色“蝴蝶”折板雨棚（官方效果图里最醒目的屋顶符号）
+    const topY = 7 * 3.42 + 0.55;
+    const bf = new THREE.Group(); bf.position.set(216.5, topY, zc);
+    for (const s of [-1, 1]) {
+      const half = new THREE.Mesh(new THREE.BoxGeometry(29.5, 0.38, 14.4), MAT.white);
+      half.position.set(0, 0.62, s * 3.55);
+      half.rotation.x = -s * 0.16;
+      half.castShadow = true; half.receiveShadow = true;
+      bf.add(half);
+      // 折板下的细柱
+      for (const xx of [-11, 11]) {
+        addRod(bf, new THREE.Vector3(xx, 0, s * 1.5), new THREE.Vector3(xx, 0.55, s * 3.4), 0.1, MAT.white, false);
+      }
+    }
+    addBox(bf, 29.0, 0.45, 0.5, MAT.white, 0, 0.45, 0, true, true);
+    bf.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'middleTeach'; PICKABLES.push(m); } });
+    middleRoot.add(bf);
+    // 连接条带之间的 2 层玻璃中庭（每两排一组，形成 C 形组合）
+    if (bi % 2 === 0 && bi < 3) {
+      const zGapC = zc + 22; // 20m 间距的中心
+      const gb = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.2, 16.0), GLASS_MAT_LIGHT);
+      gb.position.set(236, 4.0, zGapC); gb.renderOrder = 11; middleRoot.add(gb);
+      addBox(middleRoot, 11.2, 0.4, 16.8, MAT.white, 236, 6.75, zGapC, true, true);
+      addBox(middleRoot, 11.2, 0.36, 16.8, MAT.white, 236, 1.35, zGapC, true, true);
+      for (const xx of [231, 241]) for (const zz of [zGapC - 8, zGapC + 8]) addBox(middleRoot, 0.42, 6.3, 0.42, MAT.white, xx, 4.1, zz, true, true);
+    }
+  });
+
+  // 退台长条南向立面的陶土色竖向窗带（给白模加一点官方效果图的暖色）
+  for (const zc of barZ) {
+    for (let f = 0; f < 3; f++) {
+      addBox(middleRoot, 20.0, 1.55, 0.36, MAT.terracotta, 250, f * 3.42 + 2.35, zc + 12 + 0.2, true, true);
+      addBox(middleRoot, 13.0, 1.55, 0.36, MAT.terracottaDark, 271, f * 3.42 + 2.35, zc + 12 + 0.2, true, true);
+    }
   }
 
-  // ---------- 西侧主入口（面向东侧规划路） ----------
-  for (const zz of [-6.8, 6.8]) addBox(middleRoot, 1.35, 5.8, 1.35, MAT.white, 97.6, 2.9, zz, true, true);
-  addBox(middleRoot, 5.6, 0.42, 16.8, std(0xC76946, { roughness: 0.85 }), 99.2, 5.8, 0, true, true);
-  addBox(middleRoot, 4.6, 0.2, 15.2, MAT.whiteWarm, 99.2, 5.55, 0, true, true);
+  // ---------- 北侧高层：学生宿舍 / 综合楼（约 10F，白色方格立面 + 橙色窗带） ----------
+  midWing({ key: 'middleDorm', x1: 218, z1: -190, x2: 310, z2: -134, floors: 10, floorH: 3.3, roofGarden: true, addRoofTrees: true, overhang: 1.0, roofOverhang: 1.8 });
+  midWing({ key: 'middleDorm', x1: 204, z1: -188, x2: 220, z2: -142, floors: 6, floorH: 3.3, roofGarden: true, addRoofTrees: false, overhang: 1.0, roofOverhang: 1.6 });
+  // 南立面白色方格 + 陶土色竖带
+  for (let k = 0; k <= 9; k++) {
+    const x = 223 + k * 9.2;
+    addBox(middleRoot, 0.55, 29.5, 0.42, MAT.white, x, 16.5, -133.5, true, true);
+  }
+  for (let f = 1; f <= 9; f++) addBox(middleRoot, 86, 0.5, 0.4, MAT.white, 264, f * 3.3 + 0.2, -133.5, true, true);
+  for (let k = 0; k < 5; k++) addBox(middleRoot, 2.0, 27.5, 0.5, MAT.terracotta, 230 + k * 16.6, 16.2, -133.42, true, true);
+  // 屋顶设备与太阳能板
+  for (const xx of [236, 256, 276, 296]) addBox(middleRoot, 4.4, 0.95, 10.5, std(0x5B7185, { roughness: 0.35, metalness: 0.3 }), xx, 34.9, -162, true, true);
 
-  // ---------- 两座塔吊：提示“在建”，但主体保持方案预览的完整形态 ----------
+  // ---------- 中部圆形“鼓楼”：推测为科学艺术馆 / 多功能厅（效果图里螺旋绿化屋面 + 斜切采光顶） ----------
+  const drum = new THREE.Group(); middleRoot.add(drum);
+  const dc = { x: 128, z: -74 };
+  const drumRadii = [18.2, 17.5, 16.7, 15.9];
+  drumRadii.forEach((rr, i) => {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(rr - 0.35, rr, 3.45, 40), i % 2 ? std(0xE9E1D5, { roughness: 0.88 }) : MAT.whiteWarm);
+    body.position.set(dc.x, 0.3 + i * 3.45 + 1.72, dc.z); body.castShadow = true; body.receiveShadow = true; drum.add(body);
+    // 每层玻璃带
+    const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(rr - 0.12, rr - 0.12, 1.8, 40, 1, true), GLASS_MAT_LIGHT);
+    ribbon.position.set(dc.x, 0.3 + i * 3.45 + 2.0, dc.z); ribbon.renderOrder = 10; drum.add(ribbon);
+    // 白色挑檐环
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(rr + 0.85, rr + 0.85, 0.32, 40), MAT.slab);
+    ring.position.set(dc.x, 0.3 + (i + 1) * 3.45, dc.z); ring.castShadow = true; ring.receiveShadow = true; drum.add(ring);
+    // 竖向陶土格栅
+    const n = 22;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + i * 0.11;
+      addBox(drum, 0.42, 3.45, 0.5, MAT.terracotta, dc.x + Math.cos(a) * (rr + 0.05), 0.3 + i * 3.45 + 1.72, dc.z + Math.sin(a) * (rr + 0.05), true, true).rotation.y = -a + Math.PI / 2;
+    }
+  });
+  // 屋顶花园圆盘
+  const drumTop = new THREE.Mesh(new THREE.CylinderGeometry(15.2, 15.5, 0.28, 40), MAT.slab);
+  drumTop.position.set(dc.x, 14.2, dc.z); drumTop.castShadow = true; drumTop.receiveShadow = true; drum.add(drumTop);
+  const drumGreen = new THREE.Mesh(new THREE.CylinderGeometry(14.2, 14.2, 0.18, 40), MAT.greenRoof);
+  drumGreen.position.set(dc.x, 14.42, dc.z); drumGreen.receiveShadow = true; drum.add(drumGreen);
+  // 斜切玻璃采光顶
+  const skyDisc = new THREE.Mesh(new THREE.CircleGeometry(8.2, 36), GLASS_MAT_LIGHT);
+  skyDisc.rotation.x = -Math.PI / 2 + 0.28; skyDisc.rotation.z = 0.2;
+  skyDisc.scale.set(1.0, 0.72, 1.0); skyDisc.position.set(dc.x + 2.2, 14.95, dc.z + 1.2); skyDisc.renderOrder = 12; drum.add(skyDisc);
+  const skyFrame = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.28, 10, 40), MAT.white);
+  skyFrame.rotation.x = Math.PI / 2 - 0.28; skyFrame.rotation.z = 0.2; skyFrame.scale.set(1.0, 0.72, 1.0); skyFrame.position.copy(skyDisc.position); drum.add(skyFrame);
+  for (let k = -2; k <= 2; k++) {
+    addBox(drum, 0.22, 0.22, 16.1, MAT.white, dc.x + 2.2, 14.99 + k * 0.02, dc.z + 1.2 + k * 2.1, false, false).rotation.y = 0.2;
+  }
+  tagPickable(drum, 'middleDrum');
+
+  // ---------- 西南角体育馆 / 游泳馆（风雨操场）：白色肋条坡屋顶 + 锈红色大框入口 ----------
+  const gym = new THREE.Group(); middleRoot.add(gym);
+  const gymWing = midWing({ key: 'middleGym', x1: 108, z1: 6, x2: 164, z2: 62, floors: 2, floorH: 6.6, roofGarden: false, overhang: 1.0, roofOverhang: 1.5, roofDeckMat: MAT.roofDeck });
+  // 两片坡屋面（屋脊南北向）
+  const eaveX1 = 104.0, eaveX2 = 168.0, ridgeX = 136.0, eaveY = 14.0, ridgeY = 18.6, gz1 = 3.2, gz2 = 64.8;
+  const halfW = (eaveX2 - eaveX1) / 2, slopeLen = Math.hypot(halfW, ridgeY - eaveY), ang = Math.atan2(ridgeY - eaveY, halfW);
+  for (const s of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.42, gz2 - gz1), MAT.slab);
+    panel.position.set(ridgeX + s * halfW / 2, (eaveY + ridgeY) / 2 + 0.45, (gz1 + gz2) / 2);
+    panel.rotation.z = -s * ang; panel.castShadow = true; panel.receiveShadow = true; gym.add(panel);
+  }
+  const ridge = addBox(gym, 2.2, 0.55, gz2 - gz1 + 0.4, MAT.white, ridgeX, ridgeY + 0.65, (gz1 + gz2) / 2, true, true);
+  // 白色屋架肋条（坡面上成排）
+  for (let k = 0; k <= 12; k++) {
+    const z = gz1 + 1.2 + k * ((gz2 - gz1 - 2.4) / 12);
+    for (const s of [-1, 1]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(slopeLen + 0.5, 0.46, 0.42), MAT.white);
+      rib.position.set(ridgeX + s * halfW / 2, (eaveY + ridgeY) / 2 + 0.78, z);
+      rib.rotation.z = -s * ang; rib.castShadow = true; gym.add(rib);
+    }
+  }
+  // 屋脊两端山墙玻璃
+  for (const zz of [gz1 - 0.15, gz2 + 0.15]) {
+    const triShape = new THREE.Shape();
+    triShape.moveTo(-halfW, 0); triShape.lineTo(halfW, 0); triShape.lineTo(0, ridgeY - eaveY); triShape.closePath();
+    const tri = new THREE.Mesh(new THREE.ShapeGeometry(triShape), GLASS_MAT_LIGHT);
+    tri.position.set(ridgeX, eaveY + 0.2, zz); tri.renderOrder = 10; gym.add(tri);
+  }
+  // 西南角锈红色大框入口（官方街景图里的标志性门廊）
+  const rust = std(0xB45736, { roughness: 0.78 });
+  const px = 104.6;
+  for (const zz of [14, 50]) addBox(gym, 1.75, 17.2, 1.75, rust, px, 8.6, zz, true, true);
+  addBox(gym, 1.95, 2.0, 39.7, rust, px, 17.1, 32, true, true);
+  addBox(gym, 1.75, 14.3, 1.3, rust, px, 8.4, 32, true, true);
+  for (let k = 0; k < 9; k++) addBox(gym, 0.45, 0.5, 34.0, std(0x9C472B, { roughness: 0.8 }), px + 0.1, 14.0 + k * 0.42, 32, true, true);
+  // 大框内侧的竖向百叶
+  for (let k = 0; k < 12; k++) addBox(gym, 0.32, 12.6, 0.32, MAT.terracottaDark, px + 0.35, 8.1, 16.5 + k * 2.8, true, true);
+  // 入口前的台阶与铺地
+  for (let i = 0; i < 3; i++) addBox(gym, 2.4, 0.3, 38.0, MAT.whiteWarm, px - 2.2 - i * 2.3, 0.85 - i * 0.28, 32, true, true);
+  tagPickable(gym, 'middleGym');
+
+  // ---------- 南入口：蓝色玻璃采光顶 + 白色弧形雨棚 + 下沉广场 + 宽台阶 ----------
+  const gateG = new THREE.Group(); middleRoot.add(gateG);
+  // 采光顶
+  addBox(gateG, 24.0, 0.55, 13.2, MAT.white, 182, 0.5, 60.5, true, true);
+  addBox(gateG, 22.4, 0.22, 11.8, GLASS_MAT_LIGHT, 182, 0.86, 60.5, false, true);
+  for (let k = -4; k <= 4; k++) addBox(gateG, 0.18, 0.2, 12.2, MAT.white, 182 + k * 2.75, 0.94, 60.5, false, true);
+  for (let k = -2; k <= 2; k++) addBox(gateG, 22.8, 0.2, 0.18, MAT.white, 182, 0.94, 60.5 + k * 2.85, false, true);
+  // 白色弧形雨棚（弧形带 + 细柱）
+  addAnnularSector(gateG, 181, 75.5, 19.5, 24.0, THREE.MathUtils.degToRad(232), THREE.MathUtils.degToRad(308), 0.48, MAT.white, 7.35, 40);
+  for (const d of [238, 252, 270, 288, 302]) {
+    const a = THREE.MathUtils.degToRad(d), rr = 21.7;
+    addRod(gateG, new THREE.Vector3(181 + Math.cos(a) * rr, 0.2, 75.5 + Math.sin(a) * rr), new THREE.Vector3(181 + Math.cos(a) * rr, 7.35, 75.5 + Math.sin(a) * rr), 0.24, MAT.white);
+  }
+  // 弧形雨棚下的玻璃门厅
+  const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(23.5, 5.8, 6.2), GLASS_MAT_LIGHT);
+  lobbyGlass.position.set(182, 3.2, 52.0); lobbyGlass.renderOrder = 11; gateG.add(lobbyGlass);
+  addBox(gateG, 24.6, 0.42, 7.0, MAT.white, 182, 6.25, 52.0, true, true);
+  for (let k = -5; k <= 5; k++) addBox(gateG, 0.18, 5.9, 0.22, MAT.white, 182 + k * 2.25, 3.2, 55.15, false, false);
+  // 两侧白色矮墙 + 入口景墙
+  addBox(gateG, 1.0, 1.0, 22, MAT.white, 158, 0.5, 60, true, true);
+  addBox(gateG, 1.0, 1.0, 22, MAT.white, 206, 0.5, 60, true, true);
+  // 南侧宽台阶（5 级，朝泰吉路）
+  for (let i = 0; i < 5; i++) addBox(gateG, 32 - i * 1.6, 0.19, 1.0, MAT.sidewalk, 182, 0.78 - i * 0.19, 68.0 + i * 1.0, false, true);
+  // 入口校名景墙
+  const gateSignTex = canvasTex(1024, 160, (g, w, h) => {
+    g.fillStyle = '#F5F2EB'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#4C5B52'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 62px "Noto Serif SC","Songti SC",serif';
+    g.fillText('成都市七中育才学校白鹭湾校区（中学部）', w / 2, h / 2 + 4);
+    g.fillStyle = '#B45736'; g.fillRect(w * 0.31, h - 22, w * 0.38, 6);
+  });
+  const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 2.1), new THREE.MeshStandardMaterial({ map: gateSignTex, roughness: 0.72 }));
+  gateSign.position.set(182, 2.15, 72.25); gateG.add(gateSign);
+  addBox(gateG, 16.0, 2.55, 0.6, MAT.whiteWarm, 182, 1.25, 72.1, true, true);
+  tagPickable(gateG, 'middleGate');
+
+  // ---------- 中央公园的曲线白色连桥（串联鼓楼、教学组团与南入口） ----------
+  const bridge = new THREE.Group(); middleRoot.add(bridge);
+  const curvePts = [[146, 6.4, -68], [163, 6.8, -55], [180, 7.1, -64], [197, 7.4, -52], [207, 7.7, -44]];
+  for (let i = 0; i < curvePts.length - 1; i++) {
+    const a = curvePts[i], b = curvePts[i + 1];
+    const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz) + 1.2;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(len, 0.36, 3.6), MAT.white);
+    seg.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    seg.rotation.y = -Math.atan2(dz, dx); seg.castShadow = true; seg.receiveShadow = true; bridge.add(seg);
+    const railA = new THREE.Mesh(new THREE.BoxGeometry(len, 0.9, 0.12), GLASS_MAT_LIGHT);
+    railA.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.55, (a[2] + b[2]) / 2);
+    // 两侧栏杆沿局部 z 偏移
+    for (const s of [-1, 1]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.85, 0.1), GLASS_MAT_LIGHT);
+      r.position.set((a[0] + b[0]) / 2 - Math.sin(seg.rotation.y) * s * 1.72, (a[1] + b[1]) / 2 + 0.55, (a[2] + b[2]) / 2 - Math.cos(seg.rotation.y) * s * 1.72);
+      r.rotation.y = seg.rotation.y; r.renderOrder = 11; bridge.add(r);
+    }
+  }
+  for (const [bx, bz] of [[162, -57], [180, -60], [197, -51]]) {
+    addBox(bridge, 0.7, 6.7, 0.7, MAT.white, bx, 3.35, bz, true, true);
+  }
+  tagPickable(bridge, 'middleBridge');
+
+  // ---------- 两座塔吊：提示“在建”，主体仍保持完整方案形态 ----------
   const craneMat = std(0xE2A33D, { roughness: 0.72 });
   const craneSteel = std(0xD8D2C6, { roughness: 0.8 });
   const addCrane = (x, z, mastH, jibL, rotY) => {
@@ -1410,18 +1514,24 @@ function buildMiddleSchool() {
     g.rotation.y = rotY;
     return g;
   };
-  addCrane(324, -66, 39, 31, Math.PI * 1.03);
-  addCrane(323, 68, 35, 28, Math.PI * 0.95);
+  addCrane(330, 50, 43, 32, Math.PI * 0.96);
+  addCrane(262, -120, 46, 33, Math.PI * 1.04);
 
-  // ---------- 中间庭院与外围的树 ----------
+  // ---------- 庭院、公园与外围的树 ----------
   const spots = [
-    [430, -60, 1.05], [430, -38, 0.95], [430, -16, 1.05], [430, 8, 1.0], [430, 32, 1.05], [430, 54, 0.95],
-    [104, 24, 0.92], [101, -28, 0.86], [101, 34, 0.86],
-    [170, 23, 1.15], [190, 22, 0.98], [196, 26, 1.05], [220, 22, 1.2], [238, 26, 1.05],
-    [286, 18, 1.12], [306, 12, 1.0], [294, -22, 1.05], [242, -22, 1.02], [220, -22, 0.95], [182, -21, 0.95],
-    [246, 28, 0.95], [278, 26, 1.0], [300, 27, 0.9],
-    [160, -36, 0.9], [160, 52, 0.9],
-    [240, -72, 0.9], [285, -72, 0.95], [318, -52, 0.92]
+    // 西侧沿规划路
+    [99.5, -170, 0.9], [99.0, -132, 0.95], [99.2, -104, 0.86], [99.0, -44, 0.9], [99.2, -14, 0.86], [99.5, 4, 0.82],
+    // 中央公园
+    [160, -110, 1.0], [190, -112, 1.05], [162, -88, 0.95], [194, -86, 1.0], [162, -40, 0.95], [196, -34, 1.0],
+    [164, -12, 0.92], [194, -10, 0.96], [168, -62, 1.05], [188, -64, 1.02],
+    // 教学条带之间的内院
+    [212, -80, 0.9], [288, -80, 0.95], [212, -36, 0.88], [288, -36, 0.92], [212, 8, 0.86], [288, 8, 0.9],
+    // 北侧高层周边与北边界
+    [206, -128, 0.92], [312, -128, 0.95], [330, -150, 1.0], [330, -180, 0.95], [250, -195, 0.95], [290, -195, 0.9],
+    // 南入口两侧
+    [150, 56, 0.9], [150, 66, 0.86], [212, 58, 0.88], [214, 68, 0.86],
+    // 跑道东北、东南角外围
+    [404 - 6, -128, 0.9], [380, -122, 0.85], [394, 66, 0.85]
   ];
   spots.forEach(([x, z, sc], i) => {
     const t = makeTree(sc, i + 3, false);
@@ -1546,128 +1656,126 @@ function wing(o) {
 }
 
 function buildLibrary() {
+  // 位置按卫星与效果图校准到小学部北侧偏西：北接规划路绿带，南面朝二层操场
+  const cx = -13.5, cz = -62.0;
   // 基座体量（1 层）
   buildingsRoot.add(wing({
-    x1: -22, z1: -70, x2: 3, z2: -44, floors: 1, floorH: 4.72, key: 'library',
-    roofGarden: false, roofOverhang: 2.45, overhang: 1.2, roofDeckMat: MAT.roofDeck
+    x1: -26.5, z1: -71.5, x2: -0.5, z2: -53.0, floors: 1, floorH: 4.72, key: 'library',
+    roofGarden: false, roofOverhang: 1.9, overhang: 1.0, roofDeckMat: MAT.roofDeck
   }));
 
   const lg = new THREE.Group();
-  lg.position.set(-9.5, 0, -53); // 世界中心（x=-9.5, z=-53）
+  lg.position.set(cx, 0, cz);
 
   // 二层厚平台（把玻璃盒子托起来，也盖住前廊）
-  const terrace = new THREE.Mesh(roundedSlabGeo(29.4, 38.4, 3.0, 0.52), MAT.slab);
+  const terrace = new THREE.Mesh(roundedSlabGeo(26.2, 19.2, 2.4, 0.5), MAT.slab);
   terrace.position.y = 4.82;
   terrace.castShadow = true; terrace.receiveShadow = true;
   lg.add(terrace);
 
-  // 首层架空柱列
-  const colGeo = new THREE.CylinderGeometry(0.42, 0.46, 4.75, 18);
-  for (const x of [-12.4, -6.7, -1.0, 4.7, 10.9]) {
+  // 首层架空柱列（南面）
+  const glassH = 12.4, glassW = 22.2, glassD = 15.0, glassBase = 5.08;
+  const colGeo = new THREE.CylinderGeometry(0.38, 0.42, 4.72, 18);
+  for (const x of [-9.6, -5.0, 0, 5.0, 9.6]) {
     const col = new THREE.Mesh(colGeo, MAT.white);
-    col.position.set(x, 2.38, 14.4);
+    col.position.set(x, 2.36, glassD / 2 - 0.9);
     col.castShadow = true; col.receiveShadow = true;
     lg.add(col);
   }
-  // 两根斜撑，形成 V 形
-  for (const [x1, x2, key] of [[-12.0, -7.0, 'v1'], [5.0, 10.5, 'v2']]) {
-    const p1 = new THREE.Vector3(x1, 0.35, 14.6), p2 = new THREE.Vector3((x1 + x2) / 2 + (x2 - x1) * 0.1, 4.7, 14.6);
+  // 两组斜撑
+  for (const [x1, x2] of [[-9.4, -5.4], [5.4, 9.4]]) {
+    const p1 = new THREE.Vector3(x1, 0.35, glassD / 2 - 0.75), p2 = new THREE.Vector3((x1 + x2) / 2 + (x2 - x1) * 0.1, 4.65, glassD / 2 - 0.75);
     const dir = p2.clone().sub(p1); const len = dir.length();
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, len, 10), MAT.white);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, len, 10), MAT.white);
     strut.position.copy(p1.clone().add(p2).multiplyScalar(0.5));
     strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     strut.castShadow = true; lg.add(strut);
   }
 
   // 玻璃体量
-  const glassH = 13.2, glassW = 24.4, glassD = 33.2, glassBase = 5.1;
   const glass = new THREE.Mesh(new THREE.BoxGeometry(glassW, glassH, glassD), GLASS_MAT);
   glass.position.set(0, glassBase + glassH / 2, 0);
   glass.renderOrder = 12;
   lg.add(glass);
 
   // 内部楼板、暖木色核心与白色楼梯
-  const floorYs = [5.15, 9.05, 12.95, 16.85];
-  floorYs.forEach(y => addBox(lg, glassW - 0.8, 0.24, glassD - 0.8, MAT.white, 0, y, 0, false, true));
-  addBox(lg, 5.4, 12.4, 12.5, MAT.wood, -8.6, 11.45, 3.2, true, true);
-  addBox(lg, 0.28, 12.4, 12.5, MAT.woodDark, -5.78, 11.45, 3.2, true, true);
-  // 书架/展陈色块
+  const floorYs = [5.15, 9.2, 13.2, 17.15];
+  floorYs.forEach(y => addBox(lg, glassW - 0.8, 0.22, glassD - 0.8, MAT.white, 0, y, 0, false, true));
+  addBox(lg, 4.6, 11.7, 5.6, MAT.wood, -7.4, 11.4, 1.4, true, true);
+  addBox(lg, 0.26, 11.7, 5.6, MAT.woodDark, -4.98, 11.4, 1.4, true, true);
   const bookCols = [0x3E6DB0, 0xC86846, 0x6D8C5A, 0xE3B34A, 0x5B8EAA];
   let bi = 0;
-  for (const y of [5.5, 9.4, 13.3]) {
-    for (const z of [-11, -4, 6, 12.5]) {
-      addBox(lg, 0.35, 2.6, 2.0 + (bi % 2) * 0.5, std(bookCols[bi % bookCols.length], { roughness: 0.8 }), -3.3 + (bi % 2) * 1.1, y + 1.4, z, false, true);
+  for (const y of [5.45, 9.5, 13.5]) {
+    for (const z of [-5.4, -2.2, 2.6, 5.2]) {
+      addBox(lg, 0.32, 2.3, 1.6 + (bi % 2) * 0.4, std(bookCols[bi % bookCols.length], { roughness: 0.8 }), -3.2 + (bi % 2) * 1.0, y + 1.2, z, false, true);
       bi++;
     }
   }
-  // 白色折跑楼梯（可透过玻璃看到）
-  for (let i = 0; i < 8; i++) {
-    addBox(lg, 2.8, 0.34, 0.86, MAT.white, 1.6, 5.7 + i * 0.42, -11.8 + i * 0.95, false, true);
-  }
-  addBox(lg, 2.8, 0.3, 8.4, MAT.white, 1.6, 9.05, -4.8, true, true);
+  // 白色折跑楼梯
+  for (let i = 0; i < 7; i++) addBox(lg, 2.3, 0.3, 0.72, MAT.white, 1.4, 5.6 + i * 0.42, -5.8 + i * 0.8, false, true);
+  addBox(lg, 2.3, 0.28, 5.2, MAT.white, 1.4, 9.2, -2.3, true, true);
 
   // 幕墙竖梃与横梁
   const mullionMat = MAT.white;
   for (let i = -5; i <= 5; i++) {
-    const x = i * 2.35;
+    const x = i * 2.16;
     for (const z of [glassD / 2 + 0.12, -glassD / 2 - 0.12]) {
-      addBox(lg, 0.16, glassH + 0.1, 0.18, mullionMat, x, glassBase + glassH / 2, z, false, false);
+      addBox(lg, 0.15, glassH + 0.1, 0.18, mullionMat, x, glassBase + glassH / 2, z, false, false);
     }
   }
-  for (let i = -7; i <= 7; i++) {
-    const z = i * 2.3;
+  for (let i = -3; i <= 3; i++) {
+    const z = i * 2.1;
     for (const x of [glassW / 2 + 0.12, -glassW / 2 - 0.12]) {
-      addBox(lg, 0.18, glassH + 0.1, 0.16, mullionMat, x, glassBase + glassH / 2, z, false, false);
+      addBox(lg, 0.18, glassH + 0.1, 0.15, mullionMat, x, glassBase + glassH / 2, z, false, false);
     }
   }
-  for (const y of [5.2, 8.65, 12.1, 15.55, 18.2]) {
-    for (const z of [glassD / 2 + 0.14, -glassD / 2 - 0.14]) addBox(lg, glassW + 0.4, 0.16, 0.2, mullionMat, 0, y, z, false, false);
-    for (const x of [glassW / 2 + 0.14, -glassW / 2 - 0.14]) addBox(lg, 0.2, 0.16, glassD + 0.4, mullionMat, x, y, 0, false, false);
+  for (const y of [5.2, 8.6, 12.0, 15.4, 17.4]) {
+    for (const z of [glassD / 2 + 0.14, -glassD / 2 - 0.14]) addBox(lg, glassW + 0.4, 0.15, 0.2, mullionMat, 0, y, z, false, false);
+    for (const x of [glassW / 2 + 0.14, -glassW / 2 - 0.14]) addBox(lg, 0.2, 0.15, glassD + 0.4, mullionMat, x, y, 0, false, false);
   }
   // 四个玻璃盒子角柱
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    addBox(lg, 0.42, glassH + 0.4, 0.42, MAT.white, sx * glassW / 2, glassBase + glassH / 2, sz * glassD / 2, true, true);
+    addBox(lg, 0.4, glassH + 0.4, 0.4, MAT.white, sx * glassW / 2, glassBase + glassH / 2, sz * glassD / 2, true, true);
   }
 
-  // 东立面陶红色竖向格栅
-  for (let z = -15.6; z <= 15.9; z += 1.84) {
-    addBox(lg, 0.44, glassH + 0.35, 0.56, MAT.terracotta, glassW / 2 + 0.5, glassBase + glassH / 2, z, true, true);
+  // 东立面陶红色竖向格栅（效果图最醒目的橙红竖片）
+  for (let z = -6.6; z <= 6.9; z += 1.7) {
+    addBox(lg, 0.42, glassH + 0.3, 0.55, MAT.terracotta, glassW / 2 + 0.52, glassBase + glassH / 2, z, true, true);
   }
-  // 南立面东端格栅（效果图里最醒目的一排橙红竖片）
-  for (let x = 8.2; x <= 12.2; x += 1.02) {
-    addBox(lg, 0.42, glassH + 0.35, 0.58, MAT.terracotta, x, glassBase + glassH / 2, glassD / 2 + 0.55, true, true);
+  // 南立面东端的格栅收边
+  for (let x = 7.0; x <= 11.0; x += 1.0) {
+    addBox(lg, 0.4, glassH + 0.3, 0.55, MAT.terracotta, x, glassBase + glassH / 2, glassD / 2 + 0.5, true, true);
   }
-  addBox(lg, 0.55, 0.38, 33.4, MAT.terracottaDark, glassW / 2 + 0.5, glassBase + glassH + 0.16, 0, true, true);
+  addBox(lg, 0.52, 0.36, glassD + 0.2, MAT.terracottaDark, glassW / 2 + 0.52, glassBase + glassH + 0.15, 0, true, true);
 
   // 屋顶大挑板与花园
-  const libRoof = new THREE.Mesh(roundedSlabGeo(28.2, 37.6, 2.8, 0.66), MAT.slab);
-  libRoof.position.set(0, 18.58, 0);
+  const libRoof = new THREE.Mesh(roundedSlabGeo(26.0, 18.8, 2.3, 0.62), MAT.slab);
+  libRoof.position.set(0, 17.78, 0);
   libRoof.castShadow = true; libRoof.receiveShadow = true;
   lg.add(libRoof);
-  addBox(lg, 20.5, 0.16, 29.5, MAT.greenRoof, 0, 18.98, 0, false, true);
-  addBox(lg, 1.7, 0.04, 25.5, MAT.pavingLight, -1.5, 19.08, 0, false, true);
-  addBox(lg, 16.5, 0.04, 1.5, MAT.pavingLight, 0, 19.08, 4.5, false, true);
-  [[-7.5, -8, 0.55], [5.8, -8.4, 0.5], [6.2, 8.5, 0.5]].forEach(([tx, tz, sc], i) => {
+  addBox(lg, 19.2, 0.16, 14.2, MAT.greenRoof, 0, 18.16, 0, false, true);
+  addBox(lg, 1.5, 0.04, 12.6, MAT.pavingLight, -1.2, 18.26, 0, false, true);
+  addBox(lg, 15.6, 0.04, 1.4, MAT.pavingLight, 0, 18.26, 3.2, false, true);
+  [[-7.0, -4.2, 0.5], [5.2, -4.4, 0.46], [5.6, 4.0, 0.46]].forEach(([tx, tz, sc], i) => {
     const t = makeTree(sc, i + 1, false);
-    t.position.set(tx, 19.05, tz);
+    t.position.set(tx, 18.23, tz);
     lg.add(t);
   });
-  addBox(lg, 5.2, 0.46, 2.4, MAT.whiteWarm, 5.6, 19.26, 10.6, true, true);
+  addBox(lg, 4.4, 0.42, 2.0, MAT.whiteWarm, 4.6, 18.44, 4.8, true, true);
 
-  // LIBRARY 字牌
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 3.2), librarySignMat);
-  sign.position.set(-1.6, 15.0, glassD / 2 + 0.24);
+  // LIBRARY 字牌（朝南，面向操场）
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 2.7), librarySignMat);
+  sign.position.set(-1.6, 13.85, glassD / 2 + 0.23);
   sign.renderOrder = 15;
   lg.add(sign);
 
-  // 南侧白色大台阶（平台 → 地面，9 级）
-  for (let i = 0; i < 9; i++) {
-    const top = 4.78 - i * 0.48;
-    const step = addBox(lg, 9.2, top, 0.84, MAT.white, -5.4, top / 2, 17.55 + i * 0.86, true, true);
+  // 南侧白色台阶（基座平台 → 地面，7 级）
+  for (let i = 0; i < 7; i++) {
+    const top = 4.55 - i * 0.62;
+    addBox(lg, 7.2, top, 0.78, MAT.white, -4.6, top / 2, glassD / 2 + 2.0 + i * 0.8, true, true);
   }
-  // 台阶两侧的矮墙
   for (const sx of [-1, 1]) {
-    addBox(lg, 0.34, 1.1, 7.8, MAT.white, -5.4 + sx * 4.75, 2.0, 21.2, true, true);
+    addBox(lg, 0.32, 0.95, 6.2, MAT.white, -4.6 + sx * 3.7, 1.85, glassD / 2 + 4.6, true, true);
   }
 
   lg.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'library'; PICKABLES.push(m); } });
@@ -1735,99 +1843,98 @@ function buildGate() {
   buildingsRoot.add(g);
 }
 
+function makeBlossomTree(scale = 1, variant = 0) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 2.7, 7), MAT.trunk);
+  trunk.position.y = 1.35; trunk.castShadow = true; g.add(trunk);
+  const mats = [std(0xE7B5C4, { roughness: 0.95, flatShading: true }), std(0xDDA3B7, { roughness: 0.95, flatShading: true })];
+  const parts = [[0, 3.9, 0, 1.05], [0.9, 3.45, 0.2, 0.78], [-0.8, 3.5, -0.25, 0.72], [0.1, 4.7, -0.15, 0.62]];
+  parts.forEach(([x, y, z, sc], i) => {
+    const m = new THREE.Mesh(i === 0 ? treeGeoCache.crownA : treeGeoCache.crownB, mats[i % 2]);
+    m.position.set(x, y, z); m.scale.setScalar(sc); m.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  g.scale.setScalar(scale);
+  return g;
+}
+
 function buildBuildings() {
   scene.add(buildingsRoot);
 
-  // ---------- 北院教学组团 ----------
+  // ---------- 北院教学组团：C 字形，开口朝东面向操场 ----------
   // 西侧沿国恒街的 5 层主楼
   buildingsRoot.add(wing({
-    x1: -66, z1: -70, x2: -52, z2: -28, floors: 5, key: 'north', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.6
-  }));
-  // 北侧 4 层翼楼（朝南屋顶花园）
-  buildingsRoot.add(wing({
-    x1: -52, z1: -70, x2: -22, z2: -54, floors: 4, key: 'north', roofGarden: true,
-    overhang: 1.3, roofOverhang: 2.6
-  }));
-  // 内侧 4 层退台小翼（把内院做出层次）
-  buildingsRoot.add(wing({
-    x1: -52, z1: -54, x2: -45.5, z2: -29, floors: 4, key: 'north', roofGarden: true,
-    overhang: 1.15, roofOverhang: 2.1
-  }));
-  // 西翼北端的小退台（5F 屋顶上加一个 3F 的小体量？保持简洁，不加）
-
-  // 图书馆 / 报告厅
-  buildLibrary();
-
-  // ---------- 综合楼 / 连廊 ----------
-  buildingsRoot.add(wing({
-    x1: -28, z1: -28, x2: -8, z2: -9, floors: 3, floorH: 3.95, key: 'link', roofGarden: true,
-    overhang: 1.45, roofOverhang: 2.45
-  }));
-  // 综合楼东立面玻璃幕墙（面向操场）
-  const curtain = new THREE.Group();
-  const cw = 15.4, ch = 8.8;
-  const glassPlane = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), GLASS_MAT_LIGHT);
-  glassPlane.rotation.y = Math.PI / 2;
-  glassPlane.position.set(-8 + 0.32, 5.65, -18.5);
-  glassPlane.renderOrder = 11;
-  curtain.add(glassPlane);
-  for (let i = 0; i <= 6; i++) addBox(curtain, 0.16, ch + 0.2, 0.16, MAT.white, -8 + 0.42, 5.65, -18.5 - cw / 2 + i * cw / 6, false, false);
-  for (const yy of [1.25, 5.65, 10.05]) addBox(curtain, 0.16, 0.16, cw + 0.2, MAT.white, -8 + 0.42, yy, -18.5, false, false);
-  curtain.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'link'; PICKABLES.push(m); } });
-  buildingsRoot.add(curtain);
-
-  // 通往图书馆的二层玻璃连廊
-  const bridge = new THREE.Group();
-  addBox(bridge, 4.0, 0.36, 8.2, MAT.white, -7.0, 4.95, -32.0, true, true);
-  addBox(bridge, 4.0, 0.32, 8.2, MAT.white, -7.0, 7.9, -32.0, true, true);
-  const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.7, 7.8), GLASS_MAT_LIGHT);
-  bridgeGlass.position.set(-7.0, 6.42, -32.0); bridgeGlass.renderOrder = 11;
-  bridge.add(bridgeGlass);
-  for (const bx of [-8.8, -5.2]) addBox(bridge, 0.16, 2.8, 0.16, MAT.white, bx, 6.42, -28.2, false, false);
-  for (const bx of [-8.8, -5.2]) addBox(bridge, 0.16, 2.8, 0.16, MAT.white, bx, 6.42, -35.8, false, false);
-  bridge.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'library'; PICKABLES.push(m); } });
-  buildingsRoot.add(bridge);
-
-  // ---------- 南院教学组团 ----------
-  // 西侧 5 层主楼
-  buildingsRoot.add(wing({
-    x1: -66, z1: -4, x2: -50, z2: 58, floors: 5, key: 'south', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.6
+    x1: -70.5, z1: -72, x2: -54.5, z2: -14, floors: 5, key: 'north', roofGarden: true,
+    overhang: 1.35, roofOverhang: 2.5
   }));
   // 北侧 4 层翼楼
   buildingsRoot.add(wing({
-    x1: -50, z1: -4, x2: -24, z2: 10, floors: 4, key: 'south', roofGarden: true,
-    overhang: 1.3, roofOverhang: 2.55
+    x1: -54.5, z1: -72, x2: -16, z2: -55, floors: 4, key: 'north', roofGarden: true,
+    overhang: 1.3, roofOverhang: 2.5
   }));
-  // 东侧 3 层退台翼楼（面向操场的大露台）
+  // 南侧 4 层翼楼（与北翼平行，中间留出 24m 内院）
   buildingsRoot.add(wing({
-    x1: -24, z1: 11.5, x2: -11.5, z2: 42, floors: 3, floorH: 3.85, key: 'roof', roofGarden: true,
-    overhang: 1.25, roofOverhang: 2.5
+    x1: -54.5, z1: -31, x2: -16, z2: -14, floors: 4, key: 'north', roofGarden: true,
+    overhang: 1.3, roofOverhang: 2.5
   }));
-  // 沿泰吉路的 5 层主楼（东南角是主入口）
+  // 北立面两条陶木色竖向体块，呼应效果图里的暖色点缀
+  for (const xx of [-40, -28]) addBox(buildingsRoot, 3.4, 12.2, 0.5, MAT.terracotta, xx, 6.6, -72 + 0.3, true, true);
+
+  // 图书馆 / 报告厅（北侧偏西）
+  buildLibrary();
+
+  // ---------- 中央连接体与跨院连桥 ----------
+  // 西侧 2 层综合连接体，把南北两栋 C 字楼在首层串起来
   buildingsRoot.add(wing({
-    x1: -66, z1: 42, x2: 4, z2: 62, floors: 5, key: 'south', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.7, ribbedSouthX: [-17, 3], gateWing: true
+    x1: -70.5, z1: -14, x2: -56, z2: 10, floors: 2, floorH: 4.05, key: 'link', roofGarden: true,
+    overhang: 1.2, roofOverhang: 2.1, addRoofTrees: false
+  }));
+  // 南北院之间的二层玻璃连桥（跨过中央庭院）
+  const bridge = new THREE.Group();
+  addBox(bridge, 5.2, 0.34, 25.0, MAT.white, -36, 4.55, -2, true, true);
+  addBox(bridge, 5.2, 0.3, 25.0, MAT.white, -36, 7.75, -2, true, true);
+  const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.7, 24.2), GLASS_MAT_LIGHT);
+  bridgeGlass.position.set(-36, 6.15, -2); bridgeGlass.renderOrder = 11;
+  bridge.add(bridgeGlass);
+  for (const bz of [-13.8, 9.8]) for (const bx of [-38.2, -33.8]) addBox(bridge, 0.16, 2.8, 0.16, MAT.white, bx, 6.15, bz, false, false);
+  for (let k = -10; k <= 8; k += 3) addBox(bridge, 5.0, 0.12, 0.12, MAT.white, -36, 7.92, k, false, false);
+  bridge.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'link'; PICKABLES.push(m); } });
+  buildingsRoot.add(bridge);
+
+  // ---------- 南院教学组团：C 字形，开口朝东面向操场 ----------
+  // 西侧 5 层主楼
+  buildingsRoot.add(wing({
+    x1: -70.5, z1: 10, x2: -54.5, z2: 72, floors: 5, key: 'south', roofGarden: true,
+    overhang: 1.35, roofOverhang: 2.5
+  }));
+  // 北侧 4 层翼楼
+  buildingsRoot.add(wing({
+    x1: -54.5, z1: 10, x2: -16, z2: 26, floors: 4, key: 'south', roofGarden: true,
+    overhang: 1.3, roofOverhang: 2.5
+  }));
+  // 南侧沿泰吉路的 5 层主楼（实拍里的白色横向线条立面）
+  buildingsRoot.add(wing({
+    x1: -54.5, z1: 55, x2: -18, z2: 72, floors: 5, key: 'south', roofGarden: true,
+    overhang: 1.35, roofOverhang: 2.6, ribbedSouthX: [-54, -20]
   }));
 
   // 南院东南角：校门雨棚、圆角柱、校牌
   buildGate();
 
-  // 南院中庭的玻璃阅读角（低矮的 1 层小盒子）
-  buildingsRoot.add(wing({
-    x1: -38.5, z1: 21.5, x2: -29.5, z2: 29.0, floors: 1, floorH: 3.4, key: 'south',
-    roofGarden: true, overhang: 0.9, roofOverhang: 1.7, addRoofTrees: false
-  }));
-  // 二层连桥（北院 → 综合楼），让两座院子在视觉上真正连起来
-  const link2 = new THREE.Group();
-  addBox(link2, 6.0, 0.34, 7.5, MAT.white, -26.5, 4.55, -24.5, true, true);
-  addBox(link2, 6.0, 0.3, 7.5, MAT.white, -26.5, 7.55, -24.5, true, true);
-  const link2Glass = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.65, 7.1), GLASS_MAT_LIGHT);
-  link2Glass.position.set(-26.5, 6.07, -24.5); link2Glass.renderOrder = 11;
-  link2.add(link2Glass);
-  link2.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'link'; PICKABLES.push(m); } });
-  buildingsRoot.add(link2);
+  // ---------- C 字内院的粉花树（效果图里最醒目的庭院特征） ----------
+  const blossoms = [
+    // 北院内院
+    [-41.5, -43.5, 0.95], [-29.5, -47.0, 0.88], [-34.5, -36.0, 0.8],
+    // 南院内院
+    [-42.5, 35.0, 0.98], [-30.5, 31.0, 0.88], [-34.0, 45.5, 0.95], [-45.5, 46.0, 0.82],
+    // 中央庭院
+    [-49.0, -6.5, 0.86], [-25.0, -8.0, 0.92], [-24.0, 5.0, 0.86]
+  ];
+  blossoms.forEach(([x, z, sc], i) => {
+    const t = makeBlossomTree(sc, i);
+    t.position.set(x, 0.06, z);
+    buildingsRoot.add(t);
+  });
 }
 
 /* ============================================================
@@ -1865,160 +1972,218 @@ function buildSiteEdgeDetails() {
    ============================================================ */
 const HOTSPOTS = [
   // ---- 小学部（默认 campus: primary）----
-  { key: 'north', label: '北院教学组团', pos: [-48, 20.6, -49] },
-  { key: 'library', label: '图书馆 / 报告厅', pos: [-9, 20.8, -53] },
-  { key: 'south', label: '南院教学组团', pos: [-35, 20.6, 52] },
-  { key: 'gate', label: '校门 · 泰吉路 216 号', pos: [-4.0, 8.5, 67.0], extra: 'gate-label' },
-  { key: 'field', label: '二层操场 · 蓝色跑道', pos: [32, 2.2 + PODIUM_H, 26] },
-  { key: 'roof', label: '屋顶花园', pos: [-17.8, 13.2, 27], minor: true },
-  { key: 'link', label: '综合楼 / 连廊', pos: [-18, 13.5, -18], minor: true },
-  { key: 'field', label: '北端弧形阶梯看台', pos: [32, 5.6 + PODIUM_H, -49.5], minor: true },
-  { key: 'field', label: '西侧阶梯退台', pos: [-6.5, 4.1 + PODIUM_H, 25.5], minor: true },
-  { key: 'field', label: '上操场的大台阶', pos: [-3.6, PODIUM_H + 2.6, 1.6], minor: true },
+  { key: 'north', label: '北院 C 字教学楼', pos: [-42, 20.6, -41] },
+  { key: 'library', label: '图书馆 · 玻璃盒子', pos: [-13.5, 19.8, -62] },
+  { key: 'south', label: '南院 C 字教学楼', pos: [-40, 20.6, 40] },
+  { key: 'gate', label: '校门 · 泰吉路 216 号', pos: [-4.0, 8.7, 67.0], extra: 'gate-label' },
+  { key: 'field', label: '二层操场 · 蓝色跑道', pos: [32, 9.6, 6] },
+  { key: 'field', label: '北 D 区 · 白色弧形下沉小院', pos: [32, 8.9, -43.5], minor: true },
+  { key: 'field', label: '南 D 区 · 篮球场', pos: [32, 7.6, 37.5], minor: true },
+  { key: 'roof', label: '屋顶花园', pos: [-42, 14.8, -63.5], minor: true },
+  { key: 'link', label: '中央连桥与庭院', pos: [-36, 9.0, -2], minor: true },
   // ---- 中学部（在建 · 方案预览）----
-  { key: 'middle', label: '中学部 · 在建（方案预览）', pos: [268, 27, 2], campus: 'middle', noOcclude: true, extra: 'mid-label' },
-  { key: 'middleField', label: '中学部大操场', pos: [378, 7.5, -2], campus: 'middle', noOcclude: true, minor: true },
-  { key: 'middleGym', label: '体育馆 / 报告厅', pos: [283, 19.5, 51], campus: 'middle', noOcclude: true, minor: true },
-  { key: 'middle', label: '阶梯退台教学组团', pos: [214, 25, -46], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middle', label: '中学部 · 在建（方案预览）', pos: [318, 30, -82], campus: 'middle', noOcclude: true, extra: 'mid-label' },
+  { key: 'middleTeach', label: '4 条东西向退台教学楼', pos: [222, 27, -58], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleField', label: '400m 大操场 · 足球场', pos: [354, 10, -27], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleDorm', label: '学生宿舍 / 综合楼 · 约 10F', pos: [264, 42, -160], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleGym', label: '体育馆 / 游泳馆', pos: [124, 21.5, 34], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleDrum', label: '圆厅 · 科学艺术馆（推测）', pos: [128, 20.0, -74], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleGate', label: '南入口 · 采光顶与弧形雨棚', pos: [182, 10.2, 56], campus: 'middle', noOcclude: true, minor: true },
+  { key: 'middleBridge', label: '白色曲线连桥', pos: [180, 10.4, -58], campus: 'middle', noOcclude: true, minor: true },
   // ---- 地图标注（两个校园通用）----
   { map: true, cls: 'road-label', label: '国恒街', pos: [-80.6, 1.2, -12] },
   { map: true, cls: 'road-label', label: '泰吉路', pos: [25, 1.2, 86.2] },
   { map: true, cls: 'road-label', label: '国维街', pos: [-170, 1.2, 31] },
-  { map: true, cls: 'road-label', label: '两校之间规划路', pos: [88, 1.2, -46] },
+  { map: true, cls: 'road-label', label: '两校之间规划路', pos: [83.4, 1.2, -46] },
+  { map: true, cls: 'road-label', label: '锦阳大道（东侧 54m）', pos: [449, 1.2, -96] },
+  { map: true, cls: 'road-label', label: '北侧 20m 规划路', pos: [248, 1.2, -211] },
   { map: true, cls: 'context-label', label: '西派交子（北面隔路）', pos: [-72, 35, -116] },
   { map: true, cls: 'context-label', label: '交子峯萃（西侧紧邻）', pos: [-104, 35, 16] },
-  { map: true, cls: 'context-label grove-label', label: '生研所 · 一片绿林（西北）', pos: [-252, 17, -100] },
-  { map: true, cls: 'warn-label', label: '东侧城市道路', pos: [452, 1.2, 52] }
+  { map: true, cls: 'context-label grove-label', label: '生研所 · 一片绿林（西北）', pos: [-252, 17, -100] }
 ];
 
 const INFO = {
   overview: {
     kicker: '校园概览 · OVERVIEW',
     title: '小学部已投用，<br>东侧中学部做 <span class="thin">方案预览</span>',
-    desc: '这里是成都市七中育才学校白鹭湾校区（K15）：西侧<b>小学部</b>（成都师范附属小学白鹭湾校区）2026 年 9 月已投用，<b>蓝色操场整体抬升在二层平台</b>上；东侧规划 96 班完全中学的<b>中学部</b>还在施工，我们按官方效果图、K15 鸟瞰图和卫星影像做了一个 3D 方案预览。',
+    desc: '这里是成都市七中育才学校白鹭湾校区（K15）：西侧<b>小学部</b>（成都师范附属小学白鹭湾校区）2026 年 9 月已投用，<b>蓝色操场整体抬升在二层平台</b>上；东侧<b>中学部</b>还在施工，按用地条件图、官方效果图、K15 鸟瞰图和 2026 卫星影像做成 3D 方案预览。本轮又补了设计方基准方中方案、施工航拍与 2026 专项债等公开资料，把中学地块深度、4 条东西向退台教学楼、400m 跑道、北侧高层和小学两栋 C 字楼一起重新校准。',
     stats: [
       ['2F', '小学操场 · 二层平台'],
       ['30.3<small> 亩</small>', '小学部净用地'],
-      ['96<small> 班</small>', '中学部（完全中学规划）'],
+      ['308 × 274<small> m</small>', '中学部地块（用地条件图）'],
       ['在建', '中学部 · 方案预览']
     ],
     chips: ['小学部已投用', '中学部在建', '操场在二层', '方案预览 ≠ 竣工图'],
-    note: '方位（上北下南）：西侧紧邻交子峯萃，北面隔路西派交子，西北远处绿林为生研所。点“06 周边”看四邻；点“07 中学部”进入东侧中学部的 3D 方案预览，并可在信息卡里打开“中学部建模材料”逐张浏览效果图与卫星依据。',
+    note: '方位（上北下南）：西侧紧邻交子峯萃，北面隔路西派交子，西北远处绿林为生研所。点“07 中学部”进入东侧中学部预览；点导航“建模材料”可逐张翻看两轮收集的官方效果图、用地条件图、航拍与卫星依据。',
     noteType: 'blue'
   },
   north: {
     kicker: '北院 · 教学组团',
-    title: '北院，<br>向操场<em>层层退台</em>',
-    desc: '5 层主楼沿国恒街与地块北边围出内院，白色水平挑檐和陶土色窗套是它最显眼的立面语言。朝操场一侧逐级降低，屋顶留出花园、步道和小树。',
-    stats: [['5F', '沿国恒街主楼'], ['4F', '北侧内院翼楼'], ['4F', '内侧退台小翼'], ['屋顶', '花园与露台']],
-    chips: ['白+陶土色', '围合内院', '朝操场退台'],
-    note: '从图书馆二层平台可以平视北院屋顶花园；西侧 4 层小翼把内院切出一个有阴影的角落。',
+    title: '北院，<br>一栋开口朝操场的 <em>C 字楼</em>',
+    desc: '北院不是 L 形，而是西侧 5 层主楼 + 南北两翼 4 层翼楼围成的 <b>C 字形</b>：开口朝东，正对二层操场。白色水平挑板、陶土色窗套和屋顶花园沿立面展开，C 字中间围出一座约 24m 宽的内院，种着效果图里标志性的粉花树。',
+    stats: [['5F', '西侧沿国恒街主楼'], ['4F', '南北两翼'], ['C 形', '开口朝东面向操场'], ['内院', '粉花树庭院']],
+    chips: ['白 + 陶土色', 'C 字围合', '粉花树内院'],
+    note: '按 2025-12 官方小学效果图、2026 卫星图与建成航拍校准：两栋 C 字楼分列操场西北、西南，开口都朝东。',
     noteType: 'blue'
   },
   library: {
     kicker: '图书馆 / 报告厅 · LIBRARY',
-    title: '悬在操场边的<br><em>玻璃盒子</em>',
-    desc: '效果图上直接标着 <b>LIBRARY</b>。它抬在首层架空层之上，正面是通透玻璃幕墙，东侧用一排陶红色竖向格栅收边；白色大台阶把平台和操场连在一起。',
-    stats: [['3F', '玻璃体量'], ['首层', '架空 + 白色圆柱'], ['陶红格栅', '东、南立面'], ['屋顶', '花园平台']],
-    chips: ['效果图标注 LIBRARY', '公开资料另有报告厅 / 体育馆'],
-    note: '模型里的书架、折跑楼梯和展示盒子是示意陈设；玻璃盒子的体量、架空柱和格栅位置按效果图与卫星影像对位。',
+    title: '悬在操场北侧的<br><em>玻璃盒子</em>',
+    desc: '效果图上直接标着 <b>LIBRARY</b>。它落在校园北侧偏西、跑道北弯外侧：首层架空由白色圆柱和 V 形斜撑托起，上部是通透玻璃幕墙，东端用一排陶红色竖向格栅收边，屋顶仍是花园。',
+    stats: [['3F', '玻璃体量（约 12.4m 高）'], ['22 × 15<small> m</small>', '玻璃盒子平面（模型）'], ['首层', '架空柱 + V 形斜撑'], ['陶红格栅', '东立面与东南角']],
+    chips: ['效果图标注 LIBRARY', '北侧偏西落位', '白色圆柱架空'],
+    note: '模型里的书架、折跑楼梯为示意陈设；玻璃盒子、架空柱、格栅与朝向按官方效果图和卫星影像对位。',
     noteType: 'clay'
   },
   south: {
     kicker: '南院 · 教学组团',
-    title: '南院，<br>沿泰吉路展开的 <em>C 形</em>',
-    desc: '南院由西侧 5 层主楼、北侧 4 层翼楼、东侧 3 层退台翼楼和南侧沿街主楼围出一个院子。东侧降到 3 层，把屋顶还给花园，也让操场视线透进来。',
-    stats: [['5F', '西侧 + 沿泰吉路'], ['4F', '北侧翼楼'], ['3F', '东侧退台翼楼'], ['东南角', '主入口']],
-    chips: ['C 形围合', '彩色活动圆圈', '中庭阅读角'],
-    note: '南院东南角就是实拍里的校门转角：白色圆角柱、木色格栅雨棚和两块竖向校牌都在这里。',
+    title: '南院，<br>沿泰吉路展开的另一栋 <em>C 字楼</em>',
+    desc: '南院与北院对称：西侧 5 层主楼、北侧 4 层翼楼、南侧沿泰吉路 5 层主楼围出一个开口朝东的 C 字形内院。南侧沿街立面用白色横向线条和陶土色窗套收边，内院里是彩色活动圆圈和粉花树；校门紧贴在南院东南角。',
+    stats: [['5F', '西侧 + 沿泰吉路主楼'], ['4F', '北侧翼楼'], ['C 形', '开口朝东面向操场'], ['内院', '活动圆圈 + 粉花树']],
+    chips: ['C 形围合', '沿泰吉路白线条立面', '粉花树内院'],
+    note: '旧版模型把南院做成带东侧翼楼、沿街长条的“大围合”，与 2026 卫星图不符；本轮已改回两翼围合、东侧开口的 C 字形。',
     noteType: 'blue'
   },
   gate: {
     kicker: '主入口 · 泰吉路 216 号',
     title: '白色圆角柱，<br>托着一片<em>木色雨棚</em>',
-    desc: '真正的主入口在泰吉路一侧。白色圆角柱和陶木色格栅雨棚是实拍里最有辨识度的一角；柱上挂着两块竖牌——成都师范附属小学白鹭湾校区、四川省成都市七中育才学校白鹭湾校区（小学部）。',
-    stats: [['泰吉路 216', '校门门牌'], ['圆角白柱', '柱面挂两块竖牌'], ['木色格栅', '雨棚吊顶'], ['伸缩门', '半开状态']],
-    chips: ['实拍校门对位', '沿街 5 层立面'],
-    note: '模型用圆角白板 + 实木色吊顶 + 竖向校牌还原校门；校牌文字按实拍照片排版，缩小时看不清可放大视角。',
+    desc: '真正的主入口在泰吉路一侧，位于南院东南角、二层平台西南角之间。白色圆角柱和陶木色格栅雨棚是实拍里最有辨识度的一角；柱上挂着两块竖牌——成都师范附属小学白鹭湾校区、四川省成都市七中育才学校白鹭湾校区（小学部）。',
+    stats: [['泰吉路 216', '采购公告门牌'], ['圆角白柱', '柱面挂两块竖牌'], ['木色格栅', '雨棚吊顶'], ['伸缩门', '半开状态']],
+    chips: ['实拍校门对位', '平台下方入口'],
+    note: '另有物业/厨房采购公告写“国恒街 125 号”，两个地址口径并存；模型按现场实拍的泰吉路一侧校门还原。',
     noteType: 'clay'
   },
   field: {
     kicker: '二层操场 · SPORTS FIELD',
-    title: '抬到二层的操场，<br>蓝色跑道和<em>阶梯看台</em>',
-    desc: '小学部的操场不是平地：它整体抬升约 <b>4.8 米</b>，坐在首层功能用房之上的<b>二层平台</b>（官方效果图里能看到外侧挡墙、紫叶花带和从庭院走上操场的大台阶）。平台外圈是蓝色环形跑道；北弯内侧是白色<b>弧形阶梯看台</b>，五级坐阶沿弯道展开；西侧是<b>阶梯退台式看台</b>，两段坐阶夹着一部宽楼梯；内场有条纹小足球场和两片并排篮球场。',
-    stats: [['+4.8<small> m</small>', '操场抬升（二层平台）'], ['136 × 62<small> m</small>', '跑道外轮廓（模型）'], ['5 级弧形', '北端阶梯看台'], ['13 级', '西侧入口大台阶']],
-    chips: ['操场在二层', '首层功能用房', '蓝色环形跑道', '弧形看台 + 阶梯退台'],
-    note: '按现场口径“小学操场在二楼上面”修正：整个操场、看台和球场整体抬高，下面补出首层体量、窗墙、腰线与女儿墙栏杆；西侧 13 级大台阶把中庭和二层操场连起来。看台形态按官方效果图与卫星影像近似，具体以现场为准。',
+    title: '抬到二层的操场，<br>蓝色跑道 + <em>下沉小院与篮球场</em>',
+    desc: '小学部操场整体抬升约 <b>4.8 米</b>，坐在首层功能用房之上（红星新闻 2026-08 提到运动场下方藏着游泳馆、报告厅、室内篮球馆和食堂）。平台外圈是南北向蓝色环形跑道；<b>北 D 区</b>是白色弧形雨棚罩着的三级下沉小院，配两片淡蓝色玻璃采光顶；<b>南 D 区</b>是一整片蓝灰色篮球场；内场中部是条纹足球场；西侧由中央庭院宽台阶直接上台。',
+    stats: [['+4.8<small> m</small>', '操场抬升（二层平台）'], ['134 × 68<small> m</small>', '跑道外轮廓（模型）'], ['3 级弧形', '北 D 区下沉小院'], ['1 片标准', '南 D 区篮球场']],
+    chips: ['操场在二层', '首层功能用房', '北端下沉小院 + 采光顶', '南端整片篮球场'],
+    note: '本轮按 2025-12 官方小学效果图 + 卫星影像纠正了旧版误读：删掉了虚构的“西侧退台看台、13 级入口大台阶、北端五级阶梯看台、两片篮球场”，改为真实的白月牙形下沉小院、两片采光顶和一整片篮球场。',
     noteType: 'blue'
   },
   roof: {
     kicker: '屋顶花园 · ROOF GARDEN',
     title: '把屋顶，<br>还给<em>草地和树</em>',
-    desc: '北院、南院和图书馆的屋顶都不是空着的：绿化、步道、小树和天窗被安排在不同标高的露台上。南院东翼退到 3 层，正好形成面向操场的大平台。',
-    stats: [['3F', '南院东翼退台'], ['4F', '北院北翼'], ['5F', '主楼屋顶'], ['多处', '屋顶花园']],
+    desc: '北院、南院和图书馆的屋顶都不是空着的：白色挑檐围出的屋面上铺了绿化、步道和小树，层层退台让低层的屋顶变成可进入的露台，也让操场方向的视线更通透。',
+    stats: [['5F', '主楼屋顶'], ['4F', '两翼翼楼屋顶'], ['3F', '图书馆玻璃盒屋顶'], ['多处', '屋顶花园']],
     chips: ['可进入露台', '与操场视线连通'],
     note: '屋顶花园的种植与铺装按效果图的“绿色退台”意向示意，具体植物配置以校方实际为准。',
     noteType: 'blue'
   },
   link: {
-    kicker: '综合楼 / 连廊 · LINK',
-    title: '两组楼之间，<br>一段低层<em>玻璃连接体</em>',
-    desc: '南北组团之间由一座 3 层综合楼衔接，东面朝向操场做玻璃立面，屋顶同样是花园。它把两座院子串成一个连续的校园，而不是两栋各管各的楼。',
-    stats: [['3F', '综合楼'], ['玻璃立面', '朝操场'], ['屋顶花园', '可俯瞰跑道'], ['二层连廊', '通向图书馆']],
-    chips: ['连接南北院', '屋顶平台'],
-    note: '综合楼和二层玻璃连廊为空间连接示意；具体房间功能未在公开资料中逐项披露。',
+    kicker: '中央连接体 / 连桥 · LINK',
+    title: '两栋 C 字楼之间，<br>一座小连接体和<em>二层玻璃连桥</em>',
+    desc: '南北两栋 C 字楼之间留出一座中央庭院：西端用 2 层连接体把两楼串起来，中间一条 24m 长的二层玻璃连桥跨过庭院，东端则接上操场的宽台阶。庭院里有粉花树、彩色活动场地和一块淡蓝色小活动场。',
+    stats: [['2F', '西侧连接体'], ['约 24<small> m</small>', '跨院玻璃连桥'], ['宽台阶', '庭院 → 二层操场'], ['中央庭院', '粉花树 + 活动场地']],
+    chips: ['连接南北 C 字楼', '玻璃连桥', '上操场的宽台阶'],
+    note: '连桥与连接体为空间关系示意，具体房间功能未在公开资料中逐项披露。',
     noteType: 'blue'
   },
   middle: {
     kicker: '中学部 · 在建方案预览',
     title: '东侧中学部，<br>96 班完全中学的 <em>方案预览</em>',
-    desc: '中学部在小学部东侧、隔一条规划路，规划为 <b>96 班完全中学（初中 + 高中）</b>，目前仍在施工。这里按<b>官方中学效果图、K15 鸟瞰效果图和 2026 卫星影像</b>搭成 3D 方案预览：东侧是蓝色环形大跑道、中央足球场和两端橙红小场；西侧是面向操场<span class="thin">层层退台</span>的白色 + 陶土色教学组团；中间留出大草坪、圆形广场、共享学习中心，南侧还有带白色屋架肋条的体育馆 / 报告厅。',
-    stats: [['96<small> 班</small>', '完全中学（规划）'], ['2–8F', '退台教学组团（示意）'], ['146 × 90<small> m</small>', '大跑道外轮廓（模型）'], ['在建', '方案预览 ≠ 竣工图']],
-    chips: ['官方效果图对位', '蓝色大跑道', '阶梯退台教学组团', '两座塔吊表示在建'],
-    note: '这是“方案预览”而不是竣工测绘：体量、退台关系、跑道与教学楼位置来自官方中学效果图、K15 鸟瞰效果图和 2026 卫星影像；层数、内部功能、立面细部为示意。点下方“中学部建模材料”可以逐张查看依据图，点“07 中学部”或直接点标签可进入 / 回到这个视角。',
+    desc: '中学部在小学部正东、隔 20m 规划路，用地条件图给出 <b>308.43m × 274.32m</b>（约 122 亩），2026 专项债披露总建筑面积 <b>170,338㎡</b>，目前仍在施工。本轮按官方中学效果图、K15 鸟瞰图、基准方中方案和卫星图重做：<b>4 条东西向阶梯退台教学楼</b>沿南北排成一列，从西侧 7 层逐级退到东侧 3 层；北端是约 10 层的学生宿舍 / 综合楼；中部是圆形科学艺术馆（推测）与曲线连桥；西南角是带白色肋条坡屋顶和锈红大框的体育馆；南侧是玻璃采光顶 + 白色弧形雨棚的主入口；东侧是 400m 跑道和完整足球场。',
+    stats: [['308 × 274<small> m</small>', '地块（用地条件图）'], ['17.03<small> 万㎡</small>', '总建筑面积（2026 专项债）'], ['96<small> 班</small>', '完全中学（2024 用地条件）'], ['预计 2027', '投用（以官方为准）']],
+    chips: ['4 条东西向退台教学楼', '400m 跑道 + 足球场', '约 10F 宿舍 / 综合楼', '在建 · 方案预览'],
+    note: '旧版把中学地块压成 340×150m，只有真实深度的一半；本轮已按 308×274m 重做。班级数存在口径差异：2024 用地条件为初高中 96 班 / 4500 人，2026 专项债写 138 个教学班 / 6900 学位；时间上主体结构 2026 年已封顶、装修中，计划 2027 年投用（以官方为准）。圆厅、体育馆等具体功能为按效果图与官微设施清单推测，点导航“建模材料”可看依据。',
+    noteType: 'clay'
+  },
+  middleTeach: {
+    kicker: '中学部 · 阶梯退台教学楼',
+    title: '4 条东西向“长条”，<br>从 7 层降到 <em>3 层</em>',
+    desc: '教学组团不是南北两排楼，而是 <b>4 条平行的东西向长条</b>，自北向南排成一列，每条约 96m 长、24m 进深。每条都从西端 7 层向东逐级退到 5 层、4 层、3 层，面向操场的一侧最低；白色水平挑板、陶土色窗带和屋顶花园层层叠叠，西端高处立着白色蝴蝶形折板雨棚。相邻长条之间留约 20m 庭院，两两一组由 2 层玻璃中庭串联。',
+    stats: [['4 条', '东西向平行长条'], ['96 × 24<small> m</small>', '单条平面（模型）'], ['7F → 3F', '自西向东逐级退台'], ['约 20<small> m</small>', '条带之间庭院']],
+    chips: ['阶梯退台', '蝴蝶折板雨棚', '屋顶花园', '玻璃中庭'],
+    note: '按 2026 K15 俯视效果图、官方中学效果图与封顶航拍反推；具体各栋层数与内部功能未逐栋公布，模型为体量示意。',
+    noteType: 'clay'
+  },
+  middleDorm: {
+    kicker: '中学部 · 学生宿舍 / 综合楼',
+    title: '北端高层，<br>约 10 层的<em>方格立面</em>',
+    desc: '地块北端是一栋约 92 × 56m、10 层的高层体量，白色方格立面配陶土色竖带，屋顶有绿化与太阳能板。五冶披露中学建设内容包含<b>学生宿舍、综合楼</b>，2026 专项债列学生宿舍 54,046㎡、综合楼 19,652㎡，与这栋高层的规模吻合；西侧接一栋 6 层附楼。',
+    stats: [['约 10F', '北端高层'], ['92 × 56<small> m</small>', '主楼平面（模型）'], ['学生宿舍', '专项债 54,046㎡'], ['综合楼', '专项债 19,652㎡']],
+    chips: ['白色方格立面', '陶土色竖带', '屋顶绿化'],
+    note: '具体哪部分是宿舍、哪部分是综合楼未在效果图中标注，模型按体量与公开建设内容合并示意为“学生宿舍 / 综合楼”。',
     noteType: 'clay'
   },
   middleField: {
-    kicker: '中学部 · 大操场',
-    title: '东侧大跑道，<br>球场和小场都<em>装进内场</em>',
-    desc: '中学部操场在校园东半侧，是一圈比小学部更大的蓝色环形跑道：中央是带修剪条纹的足球场，南北两个 D 区各放一片橙红色小篮球场；跑道西直道外还有四级面向操场的小看台，体育课从西侧看台和教学组团直接下到场边。',
-    stats: [['146 × 90<small> m</small>', '跑道外轮廓（模型）'], ['约 60 × 96<small> m</small>', '中央足球场（示意）'], ['2 片', 'D 区橙红球场'], ['4 级', '西侧小看台']],
-    chips: ['蓝色环形跑道', '中央足球场', '橙红 D 区球场', '方案尺寸示意'],
-    note: '尺寸按卫星影像中在建大跑道的比例估算，只作方案预览；实际面层、看台和球场配置以建成后为准。',
+    kicker: '中学部 · 400m 大操场',
+    title: '东侧 400m 跑道，<br>包住一整块<em>足球场</em>',
+    desc: '中学部操场在地块东侧、紧靠锦阳大道，是南北向的 400m 标准跑道（模型外轮廓 176 × 88m）。内场是一整块带修剪条纹的 11 人制足球场（约 100 × 62m），两端 D 区不再放橙红小篮球场；跑道西侧直道外有四级低矮看台衔接教学组团。',
+    stats: [['176 × 88<small> m</small>', '跑道外轮廓（模型）'], ['136 × 68<small> m</small>', '跑道内场'], ['约 100 × 62<small> m</small>', '足球场（示意）'], ['4 级', '西侧看台']],
+    chips: ['南北向 400m 跑道', '完整足球场', '无 D 区小场'],
+    note: '按 2026 俯视效果图与卫星影像校准：旧版把内场切成足球场 + 两片橙红小场是误读，已删除。',
     noteType: 'blue'
   },
   middleGym: {
-    kicker: '中学部 · 体育馆 / 报告厅',
-    title: '白色肋条屋顶，<br>压在南侧<em>入口边上</em>',
-    desc: '中学部南侧靠近泰吉路和操场的一角，是体量最高的单层大跨建筑：白色屋顶上排了一组南北向肋条，西侧入口有宽雨棚和两根白柱。它和北侧的艺术 / 实验楼一起，把教学组团和东侧大跑道夹在中间。',
-    stats: [['2F', '大跨体量（示意）'], ['12.8<small> m</small>', '模型屋脊高度'], ['11 道', '白色屋顶肋条'], ['西侧', '入口雨棚 + 双柱']],
-    chips: ['白色肋条屋顶', '大跨空间', '体育馆 / 报告厅（示意）'],
-    note: '具体是体育馆、报告厅还是食堂 / 礼堂，公开效果图没有逐项标注；模型按“大跨白色肋条屋顶 + 西侧入口”的体量特征做成中学部体育馆 / 报告厅示意，功能以校方最终公布为准。',
+    kicker: '中学部 · 体育馆 / 游泳馆（推测）',
+    title: '西南角体育馆：<br>白色肋条坡屋顶 + <em>锈红大框</em>',
+    desc: '地块西南角是一栋约 56 × 56m 的大跨建筑：白色双坡屋顶上排着南北向肋条，西侧立面套着一座 17m 高的锈红色大框门廊，中间是竖向百叶。五冶披露中学含<b>风雨操场、游泳池</b>，官微提到<b>恒温游泳池</b>；结合基准方中街景效果图，这里是最合理的体育馆 / 游泳馆位置。',
+    stats: [['约 56 × 56<small> m</small>', '大跨体量（模型）'], ['约 18.6<small> m</small>', '屋脊高度'], ['17<small> m</small>', '锈红大框门廊'], ['风雨操场', '含游泳池（公开建设内容）']],
+    chips: ['白色肋条坡屋顶', '锈红大框入口', '体育馆 / 游泳馆（推测）'],
+    note: '效果图没有逐栋标注功能，模型把五冶/官微披露的体育馆、游泳池、风雨操场合并为这一处示意；也有可能是多功能厅 / 食堂，以校方最终公布为准。',
+    noteType: 'clay'
+  },
+  middleDrum: {
+    kicker: '中学部 · 中央圆厅（功能推测）',
+    title: '公园旁的圆厅，<br>绿化屋面 + <em>斜切玻璃采光顶</em>',
+    desc: '中央公园西侧有一栋直径约 36m、4 层的圆形“鼓楼”：每层有白色挑檐环与陶土色竖向格栅，屋顶是绿化圆盘，上面斜切一块椭圆玻璃采光顶；白色曲线连桥把圆厅、教学组团 2 层和南入口串起来。七中育才官微列出的中学设施含演艺中心、学术报告厅、科学艺术馆、STEAM 创新中心，圆厅很可能是其中之一。',
+    stats: [['4F', '圆厅层数'], ['约 36<small> m</small>', '直径'], ['绿化屋面', '+ 斜切采光顶'], ['功能', '推测为科学艺术馆 / 报告厅类']],
+    chips: ['圆形鼓楼', '螺旋绿化屋面', '曲线连桥'],
+    note: '该建筑的官方名称没有在公开资料中逐栋对应；模型按 2026 俯视效果图的圆形轮廓、层数与采光顶特征还原，功能仅作推测。',
+    noteType: 'clay'
+  },
+  middleGate: {
+    kicker: '中学部 · 南入口',
+    title: '南入口：<br>蓝色玻璃采光顶 + 白色<em>弧形雨棚</em>',
+    desc: '中学部主入口朝南面向泰吉路：一片约 24 × 13m 的蓝色玻璃采光顶嵌在下沉广场里，北侧是白色弧形雨棚和玻璃门厅，南侧用五级宽台阶下到人行道；西侧紧挨体育馆的锈红色大框，东侧连教学组团，形成官方效果图里那条完整的入口轴线。',
+    stats: [['24 × 13<small> m</small>', '玻璃采光顶（模型）'], ['弧形', '白色雨棚'], ['5 级', '入口宽台阶'], ['朝南', '面向泰吉路']],
+    chips: ['玻璃采光顶', '白色弧形雨棚', '下沉广场', '泰吉路主入口'],
+    note: '按官方入口效果图 `middle_launch_plaza`、K15 鸟瞰图与卫星影像对位；广场下沉深度与具体标高为示意。',
+    noteType: 'clay'
+  },
+  middleBridge: {
+    kicker: '中学部 · 曲线连桥',
+    title: '越过中央公园的<br><em>白色曲线连桥</em>',
+    desc: '几段白色曲线步道从圆厅出发，穿过中央公园，接到教学组团二层露台与南入口，把原本被院落切开的几个组团缝在一起。桥面和栏板都用白色，在绿色草坪上很醒目。',
+    stats: [['2F', '标高（示意）'], ['曲线', '平面线形'], ['3 处', '白色支柱'], ['串联', '圆厅 / 教学楼 / 南入口']],
+    chips: ['曲线造型', '串联各组团', '方案示意'],
+    note: '连桥在效果图中可见，但具体落位和结构做法未公开，模型按视觉关系示意。',
     noteType: 'clay'
   }
 };
 
 const VIEWS = {
-  // 总览：拉远把西侧小学部与东侧中学部方案预览一起收入画面
-  overview: { pos: [300, 420, 700], target: [300, 4, 0] },
-  field: { pos: [96, 43, 104], target: [34, 10, -5] },
+  // 总览：把西侧小学部与东侧中学部（含向北延伸 274m 的完整地块）一起收入画面
+  overview: { pos: [215, 555, 840], target: [215, 0, -58] },
+  field: { pos: [88, 42, 100], target: [28, 10, -2] },
   gate: { pos: [10, 3.0, 88], target: [-3, 7.0, 61] },
-  library: { pos: [35, 27, 12], target: [-8, 13, -45] },
-  plan: { pos: [2, 236, 12], target: [0, 0, -1] },
-  // 中学部方案预览：从南偏西看向东北，退台组团在左、大跑道在右
-  middle: { pos: [210, 245, 470], target: [200, 4, 0] },
+  library: { pos: [22, 26, -6], target: [-12, 13, -58] },
+  plan: { pos: [0, 236, 32], target: [0, 0, -2] },
+  // 中学部方案预览：从南偏西看完整地块，入口/体育馆近景、退台组团居中、400m 跑道在右、北侧高层在最后
+  middle: { pos: [70, 340, 580], target: [188, 4, -58] },
   // 周边方位视角：上北下南，把交子峯萃（西）、西派交子（北）和生研所绿林（西北）一起纳入
   around: { pos: [-44, 500, 126], target: [-44, 0, -28] }
 };
-// 手机竖屏：总览拉得很高，把小学部 + 中学部排成上方一条横带，避开底部信息卡
-const MOBILE_OVERVIEW = { pos: [265, 1780, 760], target: [270, 0, 110] };
-const MOBILE_MIDDLE = { pos: [236, 1230, 880], target: [236, 0, 200] };
+// 手机竖屏：总览拉高，把小学部 + 中学部完整收入一条竖带
+const MOBILE_OVERVIEW = { pos: [170, 2550, 560], target: [170, 0, 430] };
+const MOBILE_MIDDLE = { pos: [215, 1550, 420], target: [215, 0, 185] };
+// 手机竖屏下方信息卡会占掉屏幕一半，把主场景整体往上推，避免球场/建筑被卡片挡住
+const MOBILE_FIELD = { pos: [88, 42, 118], target: [28, 10, 16] };
+const MOBILE_LIBRARY = { pos: [22, 26, 6], target: [-12, 13, -46] };
+const MOBILE_GATE = { pos: [10, 3.0, 96], target: [-3, 7.0, 69] };
+const MOBILE_PLAN = { pos: [0, 255, 92], target: [0, 0, 62] };
 // 手机竖屏横向上很窄，周边视角需要拉得更高才能同时装下西侧交子峯萃和西北角生研所绿林；
 // 手机端切换到“周边”时会临时收起底部信息卡，让整幅方位图铺满屏幕。
 const MOBILE_AROUND = { pos: [-121, 1120, 320], target: [-121, 0, -28] };
 function getView(name) {
   if (isSmallScreen() && name === 'overview') return MOBILE_OVERVIEW;
   if (isSmallScreen() && name === 'middle') return MOBILE_MIDDLE;
+  if (isSmallScreen() && name === 'field') return MOBILE_FIELD;
+  if (isSmallScreen() && name === 'library') return MOBILE_LIBRARY;
+  if (isSmallScreen() && name === 'gate') return MOBILE_GATE;
+  if (isSmallScreen() && name === 'plan') return MOBILE_PLAN;
   if (isSmallScreen() && name === 'around') return MOBILE_AROUND;
   return VIEWS[name] || VIEWS.overview;
 }
@@ -2057,10 +2222,16 @@ function updateLabels() {
   const projecting = proj.active && proj.progress < 0.98;
   for (const item of hotspotEls) {
     if (projecting) { item.el.classList.remove('visible'); continue; }
+    const topFocused = $('#top').classList.contains('focused');
     // 中学部专属预览：只保留中学部热点，隐藏小学部热点与周边道路/小区标注
     if (activeCampus === 'middle' && (item.data.map || (item.data.campus || 'primary') !== 'middle')) { item.el.classList.remove('visible'); continue; }
-    // 手机端中学部预览：主标签会盖住三个子标签，改用子标签指认组团/操场/体育馆
-    if (w <= 960 && activeCampus === 'middle' && item.data.key === 'middle' && !item.data.minor) { item.el.classList.remove('visible'); continue; }
+    // 手机端总览：标题和底部卡片之间只剩一小块画面，隐藏全部热点标签避免互相压住
+    if (w <= 960 && activeCampus === 'both' && !topFocused) { item.el.classList.remove('visible'); continue; }
+    // 手机端中学部预览：隐藏主标签和次要标签，保留四个组团标签即可
+    if (w <= 960 && activeCampus === 'middle') {
+      if (item.data.key === 'middle' && !item.data.minor) { item.el.classList.remove('visible'); continue; }
+      if (['middleDrum', 'middleBridge'].includes(item.data.key)) { item.el.classList.remove('visible'); continue; }
+    }
     if (item.data.map && camDist < 110) { item.el.classList.remove('visible'); continue; }
     if (item.data.minor) {
       if (activeCampus === 'middle') { if (camDist < 55 || camDist > 1600) { item.el.classList.remove('visible'); continue; } }
@@ -2189,7 +2360,7 @@ function flyTo(viewName, opts = {}) {
   const v = getView(viewName);
   const endPos = new THREE.Vector3(...v.pos);
   const endTarget = new THREE.Vector3(...v.target);
-  if (isSmallScreen() && viewName !== 'overview' && viewName !== 'middle') {
+  if (isSmallScreen() && viewName !== 'overview' && viewName !== 'middle' && viewName !== 'field' && viewName !== 'library' && viewName !== 'gate' && viewName !== 'plan') {
     const off = new THREE.Vector3().subVectors(endPos, endTarget).multiplyScalar(1.16);
     endPos.copy(endTarget).add(off);
   }
