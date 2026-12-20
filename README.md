@@ -29,8 +29,9 @@ src/app.js         Three.js 场景、建模（小学部两栋 C 字楼 + 二层�
 src/template.html  页面骨架、信息卡与 12 张建模材料弹窗（通过 __ASSET:文件名__ 引用 assets/ 图片）
 src/style.css      全部样式与响应式（桌面 / 手机；手机端为各视角单独取景）
 assets/            校徽字标、favicon、建模材料图（共 20 余张）
-build.py           把模板、样式、脚本合并成单文件，并把 assets 以 data URI 内联
-index.html         构建产物（自包含，单文件可离线打开）
+build.py           用 esbuild 打包 app.js+three+OrbitControls，再与模板、样式合并成单文件，并把 assets 以 data URI 内联
+src/app.bundle.js  esbuild 打包产物缓存（离线时 build.py 直接使用）
+index.html         构建产物（完全自包含，无外部脚本/图片，单文件可离线打开，也可直接放 CDN 镜像）
 research/          调研原图（不在仓库内，位于聊天目录）
 ```
 
@@ -42,7 +43,7 @@ python3 -m http.server 8765
 # 打开 http://127.0.0.1:8765/index.html
 ```
 
-页面依赖 `vendor/three` 与 `src/app.js`，均由 `build.py` 内联进 `index.html`；部署到 GitHub Pages 时只需要发布 `index.html`。
+`build.py` 会调用 `npx esbuild` 把 `src/app.js`、`vendor/three.module.min.js` 和 `vendor/OrbitControls.js` 打包成一个约 630KB 的脚本并内联进 `index.html`，页面不再依赖 `vendor/` 目录或任何相对路径；部署到 GitHub Pages 或任意静态托管时只需要发布 `index.html` 一个文件。
 
 ## 发布方式
 
