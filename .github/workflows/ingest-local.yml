@@ -1,0 +1,52 @@
+# trigger r5 self-contained ingest
+name: Ingest r5 self-contained files
+
+on:
+  push:
+    paths:
+      - .github/workflows/ingest-local.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download files
+        run: |
+          set -euo pipefail
+          dl() { echo "GET $2"; curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 180 "$1" -o "$2"; }
+          dl "https://aka.doubaocdn.com/s/cEGVVyzuKw" index.html
+          dl "https://aka.doubaocdn.com/s/2luuRHp5KQ" README.md
+          dl "https://aka.doubaocdn.com/s/NfQN8DuRBN" build.py
+          dl "https://aka.doubaocdn.com/s/fkl0KZYnW6" src/template.html
+          dl "https://aka.doubaocdn.com/s/UNhOB33OTq" src/app.bundle.js
+          mkdir -p assets
+          dl "https://aka.doubaocdn.com/s/UdwxzHHR2l" assets/brand_wordmark_web.png
+          dl "https://aka.doubaocdn.com/s/JmPQwBShl8" assets/brand_wordmark_white_web.jpg
+          dl "https://aka.doubaocdn.com/s/7JwLoGmBUl" assets/favicon.png
+          dl "https://aka.doubaocdn.com/s/qnAvfmWVon" assets/material_2026_aerial.jpg
+          dl "https://aka.doubaocdn.com/s/j5SsZZcLuV" assets/material_2026_bird.jpg
+          dl "https://aka.doubaocdn.com/s/tQq9A4JBcH" assets/material_bjjf_aerial.jpg
+          dl "https://aka.doubaocdn.com/s/g1Ekr6k92C" assets/material_bjjf_street.jpg
+          dl "https://aka.doubaocdn.com/s/iGlrA4SnLX" assets/material_construction_2026.jpg
+          dl "https://aka.doubaocdn.com/s/ACKvcge9PU" assets/material_gate_actual.jpg
+          dl "https://aka.doubaocdn.com/s/4zeyRVVikB" assets/material_land_plot.jpg
+          dl "https://aka.doubaocdn.com/s/YrPXYUoI7S" assets/material_middle_plaza.jpg
+          dl "https://aka.doubaocdn.com/s/0wmV3PSnvg" assets/material_middle_view.jpg
+          dl "https://aka.doubaocdn.com/s/xVv2PxTAPv" assets/material_primary_2025.jpg
+          dl "https://aka.doubaocdn.com/s/TQxAV5azpa" assets/material_primary_built.jpg
+          dl "https://aka.doubaocdn.com/s/HkMiqhZtqV" assets/material_primary_pano.jpg
+          wc -c index.html src/app.bundle.js build.py
+          ls -la assets | head -20
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html README.md build.py src assets
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo no changes; else git commit -m "perf: 单文件自包含构建（内联 three，约1.9MB），图片压缩，修复部分网络加载慢"; git push; fi
