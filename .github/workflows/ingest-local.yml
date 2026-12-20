@@ -1,4 +1,4 @@
-# trigger r4 ingest
+# trigger r4 ingest v3
 name: Ingest r4 local files
 
 on:
@@ -18,27 +18,28 @@ jobs:
       - name: Download files
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/N2UGJDeJ1G" -o index.html
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/gSzQUEpnt1" -o README.md
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/N0UoXu5HzF" -o build.py
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/PiBlV2Nuiw" -o src/app.js
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/9mzNk7e6zK" -o src/template.html
+          dl() { echo "GET $2"; curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 180 "$1" -o "$2"; }
+          dl "https://aka.doubaocdn.com/s/N2UGJDeJ1G" index.html
+          dl "https://aka.doubaocdn.com/s/gSzQUEpnt1" README.md
+          dl "https://aka.doubaocdn.com/s/N0UoXu5HzF" build.py
+          dl "https://aka.doubaocdn.com/s/PiBlV2Nuiw" src/app.js
+          dl "https://aka.doubaocdn.com/s/9mzNk7e6zK" src/template.html
           mkdir -p assets
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/hj8z38je68" -o assets/brand_wordmark_web.png
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ZqISkvt2yk" -o assets/brand_wordmark_white_web.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/5QAHyFOCFY" -o assets/favicon.png
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/dR5t6Gg5m7" -o assets/material_2026_aerial.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/eZzayNOdhT" -o assets/material_2026_bird.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/GLAelh4dmF" -o assets/material_bjjf_aerial.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/bZD9thhjFs" -o assets/material_bjjf_street.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/rVCb8KK4i3" -o assets/material_construction_2026.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/pmVfuFUeOs" -o assets/material_gate_actual.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/Lpi1Uk0WhE" -o assets/material_land_plot.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/pKIaPsmDRe" -o assets/material_middle_plaza.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/xakbolB7EU" -o assets/material_middle_view.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/BMy4LNj4I9" -o assets/material_primary_2025.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/IBGHV12OAJ" -o assets/material_primary_built.jpg
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/hnSAAaUTYl" -o assets/material_primary_pano.jpg
+          dl "https://aka.doubaocdn.com/s/hj8z38je68" assets/brand_wordmark_web.png
+          dl "https://aka.doubaocdn.com/s/ZqISkvt2yk" assets/brand_wordmark_white_web.jpg
+          dl "https://aka.doubaocdn.com/s/5QAHyFOCFY" assets/favicon.png
+          dl "https://aka.doubaocdn.com/s/dR5t6Gg5m7" assets/material_2026_aerial.jpg
+          dl "https://aka.doubaocdn.com/s/eZzayNOdhT" assets/material_2026_bird.jpg
+          dl "https://aka.doubaocdn.com/s/GLAelh4dmF" assets/material_bjjf_aerial.jpg
+          dl "https://aka.doubaocdn.com/s/bZD9thhjFs" assets/material_bjjf_street.jpg
+          dl "https://aka.doubaocdn.com/s/rVCb8KK4i3" assets/material_construction_2026.jpg
+          dl "https://aka.doubaocdn.com/s/pmVfuFUeOs" assets/material_gate_actual.jpg
+          dl "https://aka.doubaocdn.com/s/Lpi1Uk0WhE" assets/material_land_plot.jpg
+          dl "https://aka.doubaocdn.com/s/pKIaPsmDRe" assets/material_middle_plaza.jpg
+          dl "https://aka.doubaocdn.com/s/xakbolB7EU" assets/material_middle_view.jpg
+          dl "https://aka.doubaocdn.com/s/BMy4LNj4I9" assets/material_primary_2025.jpg
+          dl "https://aka.doubaocdn.com/s/IBGHV12OAJ" assets/material_primary_built.jpg
+          dl "https://aka.doubaocdn.com/s/hnSAAaUTYl" assets/material_primary_pano.jpg
           ls -la assets
           wc -c index.html src/app.js src/template.html
       - name: Commit
