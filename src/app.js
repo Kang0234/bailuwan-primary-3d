@@ -1879,32 +1879,136 @@ function makeBlossomTree(scale = 1, variant = 0) {
   return g;
 }
 
+function ringTeaching(o) {
+  // 单栋“日字/回字”教学楼：四面墙与内院一次成形，水平挑板、屋顶板为连续环形，转角不再重叠
+  const { x1, z1, x2, z2, hx1, hz1, hx2, hz2, floors = 4, key, ribbedSouthX = null, trees = [], upper = null } = o;
+  const g = new THREE.Group();
+  const floorH = FLOOR_H;
+  const h = floors * floorH;
+  const coreH = h - 0.2;
+
+  const addWall = (wx1, wz1, wx2, wz2, fl, baseY, hh) => {
+    const w = wx2 - wx1, d = wz2 - wz1;
+    const mats = [
+      facadeMaterial(d, fl, 'teach'), facadeMaterial(d, fl, 'teach'),
+      MAT.roof, MAT.roof,
+      facadeMaterial(w, fl, 'teach'), facadeMaterial(w, fl, 'teach')
+    ];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, hh, d - 0.02), mats);
+    m.position.set((wx1 + wx2) / 2, baseY + hh / 2, (wz1 + wz2) / 2);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+    return m;
+  };
+  const extrudePoly = (pts, baseY, depth, mat, cast = true, receive = true) => {
+    const geo = new THREE.ExtrudeGeometry(shapeFromXZ(pts), { depth, bevelEnabled: false, curveSegments: 1 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.y = baseY; m.castShadow = cast; m.receiveShadow = receive; g.add(m);
+    return m;
+  };
+  const ringPoly = (ox1, oz1, ox2, oz2, ix1, iz1, ix2, iz2, baseY, depth, mat, cast = true) => {
+    const sh = shapeFromXZ([[ox1, oz1], [ox2, oz1], [ox2, oz2], [ox1, oz2]]);
+    if (ix2 > ix1 + 0.1 && iz2 > iz1 + 0.1) sh.holes.push(pathFromXZ([[ix1, iz1], [ix2, iz1], [ix2, iz2], [ix1, iz2]]));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 1 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.y = baseY; m.castShadow = cast; m.receiveShadow = true; g.add(m);
+    return m;
+  };
+
+  // 基座（环形，沿外墙和内院各出 0.45m）
+  ringPoly(x1 - 0.45, z1 - 0.45, x2 + 0.45, z2 + 0.45, hx1 + 0.45, hz1 + 0.45, hx2 - 0.45, hz2 - 0.45, 0, 0.5, MAT.whiteWarm);
+
+  // 四面外墙（边对边拼接，不互相穿插）
+  addWall(x1, z1, x2, hz1, floors, 0.22, coreH);      // 北翼
+  addWall(x1, hz2, x2, z2, floors, 0.22, coreH);      // 南翼
+  addWall(x1, hz1, hx1, hz2, floors, 0.22, coreH);    // 西翼
+  addWall(hx2, hz1, x2, hz2, floors, 0.22, coreH);    // 东翼（临操场封口）
+
+  // 连续环形楼层挑板（外挑 + 内院挑出）
+  const ov = 1.35;
+  for (let f = 1; f < floors; f++) {
+    ringPoly(x1 - ov, z1 - ov, x2 + ov, z2 + ov, hx1 + ov, hz1 + ov, hx2 - ov, hz2 - ov,
+      f * floorH - 0.23, 0.46, MAT.slab);
+  }
+  // 连续环形屋顶大挑板
+  const rov = 2.5;
+  ringPoly(x1 - rov, z1 - rov, x2 + rov, z2 + rov, hx1 + rov, hz1 + rov, hx2 - rov, hz2 - rov,
+    h + 0.2 - 0.32, 0.64, MAT.slab);
+  // 屋顶环形绿化 + 步道
+  ringPoly(x1 + 0.8, z1 + 0.8, x2 - 0.8, z2 - 0.8, hx1 - 0.35, hz1 - 0.35, hx2 + 0.35, hz2 + 0.35,
+    h + 0.6, 0.16, MAT.greenRoof, false, true);
+  const wcx = (x1 + hx1) / 2, ecx = (hx2 + x2) / 2, ncz = (z1 + hz1) / 2, scz = (hz2 + z2) / 2;
+  addBox(g, 1.7, 0.04, (z2 - z1) - 4.4, MAT.pavingLight, wcx, h + 0.70, (z1 + z2) / 2, false, true);
+  addBox(g, 1.7, 0.04, (z2 - z1) - 4.4, MAT.pavingLight, ecx, h + 0.70, (z1 + z2) / 2, false, true);
+  addBox(g, (hx2 - hx1) - 2.0, 0.04, 1.6, MAT.pavingLight, (hx1 + hx2) / 2, h + 0.70, ncz, false, true);
+  addBox(g, (hx2 - hx1) - 2.0, 0.04, 1.6, MAT.pavingLight, (hx1 + hx2) / 2, h + 0.70, scz, false, true);
+
+  // 角柱
+  for (const px of [x1 + 0.32, x2 - 0.32]) for (const pz of [z1 + 0.32, z2 - 0.32]) {
+    addBox(g, 0.58, h + 0.1, 0.58, MAT.white, px, (h + 0.1) / 2 + 0.15, pz, true, true);
+  }
+
+  // 4 层屋顶上的小树
+  for (const [tx, tz, ts] of trees) {
+    const t = makeTree(ts, 1, false); t.position.set(tx, h + 0.68, tz); g.add(t);
+    addBox(g, 2.6, 0.32, 2.6, MAT.whiteWarm, tx, h + 0.82, tz, true, true);
+  }
+
+  // 西侧 5 层主楼（在北/南 4 层围合体之上加一层，不共用同一标高的屋面）
+  if (upper) {
+    const ub = floors * floorH, uh = FLOOR_H, topH = ub + uh;
+    for (const [ux1, uz1, ux2, uz2] of upper.walls) addWall(ux1, uz1, ux2, uz2, 1, ub, uh);
+    extrudePoly(upper.roof, topH + 0.2 - 0.32, 0.64, MAT.slab);
+    extrudePoly(upper.deck, topH + 0.52, 0.16, MAT.greenRoof, false, true);
+    for (const [sx1, sz1, sx2, sz2] of (upper.paths || [])) {
+      addBox(g, Math.abs(sx2 - sx1), 0.04, Math.abs(sz2 - sz1), MAT.pavingLight, (sx1 + sx2) / 2, topH + 0.70, (sz1 + sz2) / 2, false, true);
+    }
+    for (const [tx, tz, ts] of (upper.trees || [])) {
+      const t = makeTree(ts, 2, false); t.position.set(tx, topH + 0.68, tz); g.add(t);
+      addBox(g, 2.8, 0.32, 2.8, MAT.whiteWarm, tx, topH + 0.82, tz, true, true);
+    }
+  }
+
+  // 北立面陶土色竖向点缀
+  if (key === 'north') {
+    for (const xx of [-42, -28]) addBox(g, 3.4, 12.2, 0.5, MAT.terracotta, xx, 6.6, z1 - 0.15, true, true);
+  }
+  // 南院沿泰吉路：白色横向线条 + 陶土色窗套
+  if (ribbedSouthX) {
+    const [rx1, rx2] = ribbedSouthX, len = rx2 - rx1, lcx = (rx1 + rx2) / 2;
+    for (let f = 0; f < floors + 1; f++) {
+      for (const dy of [0.56, 0.8, 1.04]) {
+        addBox(g, len, 0.065, 0.26, MAT.white, lcx, f * floorH + dy, z2 + 0.32, false, true);
+      }
+    }
+    for (const xx of [rx1 + 1.8, rx2 - 2.4]) {
+      addBox(g, 2.0, (floors + 1) * floorH - 1.8, 0.26, MAT.terracotta, xx, ((floors + 1) * floorH - 1.8) / 2 + 1.2, z2 + 0.14, true, true);
+    }
+  }
+
+  g.traverse(m => { if (m.isMesh) m.userData.infoKey = key; });
+  return g;
+}
+
 function buildBuildings() {
   scene.add(buildingsRoot);
+  buildingsRoot.position.y = Y0;
 
-  // ---------- 北院教学组团：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
-  // 西侧沿国恒街的 5 层主楼
-  buildingsRoot.add(wing({
-    x1: -70.5, z1: -72, x2: -54.5, z2: -14, floors: 5, key: 'north', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.5
+  // ---------- 北院教学楼：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
+  buildingsRoot.add(ringTeaching({
+    x1: -70.5, z1: -72, x2: -16, z2: -14,
+    hx1: -54.5, hz1: -55, hx2: -24, hz2: -31,
+    floors: 4, key: 'north',
+    trees: [[-38, -63.4, 0.44], [-21, -43.2, 0.4], [-37, -22.6, 0.43]],
+    upper: {
+      walls: [[-70.5, -72, -54.5, -14]],
+      roof: [[-73.1, -74.6], [-52.0, -74.6], [-52.0, -11.4], [-73.1, -11.4]],
+      deck: [[-69.75, -71.25], [-55.25, -71.25], [-55.25, -14.75], [-69.75, -14.75]],
+      paths: [[-63.4, -69, -61.8, -17]],
+      trees: [[-64.5, -65, 0.48], [-64.5, -45, 0.44], [-64.5, -23, 0.48]]
+    }
   }));
-  // 北侧 4 层翼楼
-  buildingsRoot.add(wing({
-    x1: -54.5, z1: -72, x2: -16, z2: -55, floors: 4, key: 'north', roofGarden: true,
-    overhang: 1.3, roofOverhang: 2.5
-  }));
-  // 南侧 4 层翼楼（与北翼平行，中间留出 24m 内院）
-  buildingsRoot.add(wing({
-    x1: -54.5, z1: -31, x2: -16, z2: -14, floors: 4, key: 'north', roofGarden: true,
-    overhang: 1.3, roofOverhang: 2.5
-  }));
-  // 东侧翼楼：把朝向操场的这一侧封口，形成完整回字形内院（日字形的上半格）
-  buildingsRoot.add(wing({
-    x1: -24, z1: -55, x2: -16, z2: -31, floors: 4, key: 'north', roofGarden: true,
-    overhang: 1.25, roofOverhang: 2.2
-  }));
-  // 北立面两条陶木色竖向体块，呼应效果图里的暖色点缀
-  for (const xx of [-40, -28]) addBox(buildingsRoot, 3.4, 12.2, 0.5, MAT.terracotta, xx, 6.6, -72 + 0.3, true, true);
 
   // 图书馆 / 报告厅（北侧偏西）
   buildLibrary();
@@ -1927,27 +2031,19 @@ function buildBuildings() {
   bridge.traverse(m => { if (m.isMesh) { m.userData.infoKey = 'link'; PICKABLES.push(m); } });
   buildingsRoot.add(bridge);
 
-  // ---------- 南院教学组团：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
-  // 西侧 5 层主楼
-  buildingsRoot.add(wing({
-    x1: -70.5, z1: 10, x2: -54.5, z2: 72, floors: 5, key: 'south', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.5
-  }));
-  // 北侧 4 层翼楼
-  buildingsRoot.add(wing({
-    x1: -54.5, z1: 10, x2: -16, z2: 26, floors: 4, key: 'south', roofGarden: true,
-    overhang: 1.3, roofOverhang: 2.5
-  }));
-  // 南侧沿泰吉路的 5 层主楼（实拍里的白色横向线条立面）
-  buildingsRoot.add(wing({
-    x1: -54.5, z1: 55, x2: -18, z2: 72, floors: 5, key: 'south', roofGarden: true,
-    overhang: 1.35, roofOverhang: 2.6, ribbedSouthX: [-54, -20]
-  }));
-
-  // 东侧翼楼：沿操场一侧封口，形成完整回字形内院（日字形的下半格）
-  buildingsRoot.add(wing({
-    x1: -25, z1: 26, x2: -17, z2: 55, floors: 4, key: 'south', roofGarden: true,
-    overhang: 1.25, roofOverhang: 2.2
+  // ---------- 南院教学楼：日字形（四边封口的回字内院），东侧临操场一侧封口 ----------
+  buildingsRoot.add(ringTeaching({
+    x1: -70.5, z1: 10, x2: -17, z2: 72,
+    hx1: -54.5, hz1: 26, hx2: -25, hz2: 55,
+    floors: 4, key: 'south', ribbedSouthX: [-54, -21],
+    trees: [[-39, 18.5, 0.44], [-21.5, 39, 0.4], [-39, 63.2, 0.44], [-28, 63.2, 0.4]],
+    upper: {
+      walls: [[-70.5, 10, -54.5, 72], [-54.5, 55, -18, 72]],
+      roof: [[-73.1, 7.4], [-52.0, 7.4], [-52.0, 52.2], [-15.4, 52.2], [-15.4, 74.6], [-73.1, 74.6]],
+      deck: [[-69.75, 10.75], [-55.25, 10.75], [-55.25, 55.75], [-18.75, 55.75], [-18.75, 71.25], [-69.75, 71.25]],
+      paths: [[-63.3, 12, -61.7, 51], [-52, 62.2, -22, 63.8]],
+      trees: [[-64.5, 19, 0.48], [-64.5, 41, 0.44], [-64.5, 65, 0.48], [-38, 63.5, 0.44], [-23.5, 63.5, 0.42]]
+    }
   }));
 
   // 南院东南角：校门雨棚、圆角柱、校牌
