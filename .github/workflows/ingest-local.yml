@@ -1,0 +1,50 @@
+name: Ingest r4 local files
+
+on:
+  push:
+    paths:
+      - .github/workflows/ingest-local.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/N2UGJDeJ1G" -o index.html
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/gSzQUEpnt1" -o README.md
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/N0UoXu5HzF" -o build.py
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/PiBlV2Nuiw" -o src/app.js
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/9mzNk7e6zK" -o src/template.html
+          mkdir -p assets
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/hj8z38je68" -o assets/brand_wordmark_web.png
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ZqISkvt2yk" -o assets/brand_wordmark_white_web.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/5QAHyFOCFY" -o assets/favicon.png
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/dR5t6Gg5m7" -o assets/material_2026_aerial.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/eZzayNOdhT" -o assets/material_2026_bird.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/GLAelh4dmF" -o assets/material_bjjf_aerial.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/bZD9thhjFs" -o assets/material_bjjf_street.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/rVCb8KK4i3" -o assets/material_construction_2026.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/pmVfuFUeOs" -o assets/material_gate_actual.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/Lpi1Uk0WhE" -o assets/material_land_plot.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/pKIaPsmDRe" -o assets/material_middle_plaza.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/xakbolB7EU" -o assets/material_middle_view.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/BMy4LNj4I9" -o assets/material_primary_2025.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/IBGHV12OAJ" -o assets/material_primary_built.jpg
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/hnSAAaUTYl" -o assets/material_primary_pano.jpg
+          ls -la assets
+          wc -c index.html src/app.js src/template.html
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html README.md build.py src assets
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo no changes; else git commit -m "feat: r4 按 2024-2026 公开资料重做小学部与中学部方案预览"; git push; fi
