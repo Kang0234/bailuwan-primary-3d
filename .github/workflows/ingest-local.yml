@@ -1,4 +1,4 @@
-# trigger r7 ingest
+# trigger r7 ingest retry1
 name: Ingest r7 files
 
 on:
@@ -18,7 +18,7 @@ jobs:
       - name: Download files
         run: |
           set -euo pipefail
-          dl() { echo "GET $2"; curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 180 "$1" -o "$2"; }
+          dl() { echo "GET $2"; for k in 1 2 3 4 5; do curl -4 -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 30 --max-time 180 "$1" -o "$2" && return 0; echo "attempt $k failed, sleep"; sleep 8; done; return 1; }
           dl "https://aka.doubaocdn.com/s/jXs4LnnKls" index.html
           dl "https://aka.doubaocdn.com/s/BASqWZLBYE" src/app.js
           dl "https://aka.doubaocdn.com/s/55HOCoifsT" src/app.bundle.js
